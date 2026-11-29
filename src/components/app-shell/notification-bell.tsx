@@ -135,6 +135,13 @@ export function NotificationBell() {
   }
 
   const hasItems = urgentOrders.length > 0 || stageNotifs.length > 0 || briefingNotifs.length > 0 || employeeNotifs.length > 0 || moneyNotifs.length > 0;
+  // "Clear all" only deletes rows from the notifications table — Urgent Orders is a live view of
+  // actual order data (see the comment on `hasItems` below), not something a clear action can
+  // remove. Gating the button on this narrower set (instead of `hasItems`) fixes the reported
+  // "Clear all does nothing" bug: previously the button showed up and was clickable whenever
+  // urgent orders alone populated the panel, so clicking it removed zero visible rows with no
+  // explanation why — not broken, just acting on an empty set it had no business claiming to.
+  const hasClearableItems = stageNotifs.length > 0 || briefingNotifs.length > 0 || employeeNotifs.length > 0 || moneyNotifs.length > 0;
 
   // Below Urgent orders (always first — it's its own, non-notification-table source), the
   // remaining sections are reordered so one containing at least one critical item (isCritical —
@@ -273,7 +280,7 @@ export function NotificationBell() {
               <button type="button" onClick={() => setShowPrefs(true)} aria-label="Notification preferences" className="text-muted-foreground hover:text-foreground">
                 <Settings2 className="size-3.5" />
               </button>
-              {hasItems && (
+              {hasClearableItems && (
                 <button
                   className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive disabled:opacity-50"
                   disabled={clearAllNotifications.isPending}

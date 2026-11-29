@@ -442,11 +442,11 @@ export function NavBrand({ collapsed }: { collapsed?: boolean } = {}) {
       href={MARKETING_SITE_URL}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn("flex items-center gap-2.5 py-4 transition-opacity hover:opacity-80", collapsed ? "justify-center px-2" : "px-5")}
+      className={cn("flex items-center gap-3 py-4 transition-opacity hover:opacity-80", collapsed ? "justify-center px-2" : "px-5")}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icon-512.png" alt="Fashion Flow" className="size-10 shrink-0 rounded-lg object-contain sm:size-8" />
-      {!collapsed && <span className="truncate text-[18px] font-semibold tracking-tight sm:text-[15px]">Fashion Flow</span>}
+      <img src="/icon-512.png" alt="Fashion Flow" className="size-11 shrink-0 rounded-lg object-contain sm:size-9" />
+      {!collapsed && <span className="truncate text-[20px] font-bold tracking-tight sm:text-[17px]">Fashion Flow</span>}
     </a>
   );
 }

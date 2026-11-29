@@ -1,0 +1,26 @@
+# Infrastructure, Configuration & Dependency Audit
+**Phase 10 of 11.**
+
+## 1. Build/deploy configuration
+- **`next.config.ts`** — minimal: a Turbopack root path and one rewrite (`/favicon.ico` → `/api/branding/icon`), a deliberate choice to avoid a static favicon file permanently shadowing a shop's uploaded logo, not an oversight.
+- **`vercel.json`** — single region (`bom1`, Mumbai), no documented multi-region failover. Reasonable for an India-focused shop app, but a regional Vercel/AWS outage would take the entire application down for every deployment with no stated mitigation. 6 cron jobs confirmed: `recurring-invoices/generate` (03:00), `ai/daily-briefing` (02:30), `whatsapp/payment-reminders` (04:00), `cron/day-book-evening` (15:30), `cron/task-reminders` (03:30), `cron/planner-reminders` (03:35) — all IST-shifted UTC, all using `CRON_SECRET` bearer auth (confirmed in earlier phases).
+- **`package.json` has no `engines` field** — no enforced Node version for local dev; only CI pins Node 20. A contributor on a different Node major could pass locally and fail in CI, or vice versa, with no guardrail.
+
+## 2. 🟠 CI gap (Medium) — `next build` is never run in CI
+`.github/workflows/ci.yml`'s only job, `verify`, runs exactly `npx tsc --noEmit`, `npm run lint`, `npm test`. **It does not run `next build`.** This session independently ran `next build` manually twice during this audit specifically because `tsc`/`eslint`/`vitest` don't catch webpack/bundler-level failures (e.g. a `next/dynamic` import pointing at a nonexistent path or export type-checks fine but fails only at build time). This means a PR can pass CI and still fail to deploy on Vercel, with nothing in the automated pipeline to catch it before a human notices the failed deployment. **Recommend adding a `next build` step to CI**, with placeholder Supabase env vars if static prerendering requires them (matching this audit's own workaround).
+
+## 3. Dependencies
+Core stack pinned to specific patch versions (`next: 16.2.12`, `react: 19.2.4`, `eslint-config-next: 16.2.12`) — consistent major/minor across Next and its ESLint config. One minor inconsistency, not a defect: `@types/react`/`@types/react-dom` are range-pinned (`^19`) while `react`/`react-dom` are exact-pinned — a type-only package could update independently of the runtime; low practical risk, inconsistent pinning discipline. No deprecated/abandoned packages or unusually old major versions found.
+
+## 4. Backup / recovery / migration strategy
+`docs/` contains exactly 3 files (`customer-onboarding.md`, `module-licensing-runbook.md`, `pwa-phase1.md`) — **none address backup, disaster recovery, or a staging/rollback procedure.** Combined with the no-migration-tracking-table finding (Phase 1/3), this project has no documented, automated path to recover a deployment's schema state if a migration run partially fails. The only mitigation visible is the idempotent (`IF NOT EXISTS`/`CREATE OR REPLACE`) design of the migration files themselves — a mitigation, not a recovery strategy.
+
+## 5. 🟠 Logging, monitoring, error tracking — none found (Medium-High for production operability)
+`grep -iE "sentry|logrocket|datadog|bugsnag|rollbar" package.json` → zero matches. No error-tracking SDK of any kind. **Practical consequence:** a production server-side exception leaves only Vercel's own function logs (ephemeral, not independently queryable beyond Vercel's retention window) — no structured error aggregation, alerting, or stack-trace capture independent of the hosting platform. Combined with this audit's own repeated finding of no live-DB access even for a dedicated audit, a real incident would be diagnosed purely from Vercel's logs and manual Supabase SQL-editor queries — there is no tooling layer between "something broke" and "read raw logs by hand."
+
+## 6. Single points of failure
+- **Per-deployment separate Supabase project** (Phase 1) — bounds blast radius per customer, but means all 178 migrations must be correctly hand-applied to every deployment independently, with no drift detection.
+- **Anthropic/Google GenAI** (Copilot, daily briefing) — if down, Copilot chat and the AI-written daily briefing fail; confirmed non-critical-path (assistive, not required for any order/payment/stock workflow). **Degrades, does not hard-fail.**
+- **WhatsApp Cloud API** — if down, outbound customer notifications (order-ready nudges, payment reminders, broadcasts) and the inbound concierge-reply webhook stop silently, with no visible in-app fallback channel for those nudges. **Degrades core communication, not core transactional workflows** (orders/payments/stock still function).
+- **Razorpay** (`webhooks/razorpay/route.ts`) — appears to back subscription/billing charges for the SaaS itself (`CHARGED_EVENTS = subscription.charged/activated`), not in-shop customer payments (recorded manually via `sales_payments`/`order_payments`). If down, the SaaS's own billing to the shop owner may be affected, not the shop's own POS operations — **not independently confirmed** which exact billing flow this gates; flagged as not fully traced.
+- **No error-tracking/monitoring layer** (§5) is itself a single point of failure in the incident-response sense — no redundant signal path if Vercel's own logging has an outage or retention gap during an incident.

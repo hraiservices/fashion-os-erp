@@ -1,19 +1,26 @@
 "use client";
 
 import { useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useCombinedPl } from "@/hooks/use-combined-pl";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { inr } from "@/lib/format";
 import { ReportShell, ReportCard, ReportTable, ReportTotalsRow, Th, Td } from "@/components/reports/report-shell";
 import { MobileRecordList, MobileRecordCard, MobileRecordHeader, MobileRecordGrid } from "@/components/ui/mobile-record-list";
 import { ReportActionsMenu } from "@/components/reports/report-actions-menu";
+import { LiteChartGate } from "@/components/ui/lite-chart-gate";
 import { ColumnCustomizerMenu } from "@/components/ui/column-customizer";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { StatCard } from "@/components/ui/stat-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
-import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import { TrendingDown } from "lucide-react";
+
+const CombinedPlChart = dynamic(() => import("./combined-pl-chart").then((m) => m.CombinedPlChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 import { ReceiptDuotoneIcon, TrendUpDuotoneIcon, WalletDuotoneIcon } from "@/components/icons/duotone-icons";
 import { ReportFilterBar } from "@/components/reports/report-filter-bar";
 import { useReportDateRange } from "@/lib/report-date-range";
@@ -77,6 +84,7 @@ export default function CombinedPlPage() {
   const { monthly, salaryOverlaps, isLoading } = useCombinedPl(range);
   const columnTable = useColumnVisibility("combined-pl", COMBINED_PL_COLUMNS, COMBINED_PL_AUTO_HIDE);
   const isVisible = columnTable.isVisible;
+  const [lite] = useLightweightMode();
 
   const { sortKey, sortAsc, toggleSort, applySort } = useTableSort<CombinedPlRow>("combined-pl", SORT_COMPARATORS, SORT_DESC_KEYS);
   const sortedMonthly = applySort(monthly);
@@ -168,21 +176,7 @@ export default function CombinedPlPage() {
 
       <ReportCard className="p-4">
         <div className="h-64 sm:h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={monthly} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.25} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-              <YAxis tickLine={false} axisLine={false} fontSize={11} />
-              <Tooltip
-                formatter={(v) => inr(Number(v))}
-                contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-              />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#0ea5e9" strokeWidth={2} fill="#0ea5e9" fillOpacity={0.12} />
-              <Area type="monotone" dataKey="totalCost" name="Cost" stroke="#ef4444" strokeWidth={2} fill="#ef4444" fillOpacity={0.12} />
-              <Area type="monotone" dataKey="netProfit" name="Net Profit" stroke="#059669" strokeWidth={2} fill="#059669" fillOpacity={0.12} />
-            </AreaChart>
-          </ResponsiveContainer>
+          <LiteChartGate>{!lite && <CombinedPlChart data={monthly} />}</LiteChartGate>
         </div>
       </ReportCard>
 

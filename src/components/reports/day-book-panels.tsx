@@ -4,7 +4,9 @@ import { DateText } from "@/components/ui/date-text";
 import { useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Info, Lock, LockOpen, PackageCheck, CalendarClock, Siren, Users, Banknote, CheckCircle2, MessageCircle, Trash2, Plus, ShieldAlert, ShoppingBag, Clock, Target, Pencil, TrendingUp, TrendingDown, BellRing } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import dynamic from "next/dynamic";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
+import { LiteChartGate } from "@/components/ui/lite-chart-gate";
 import { normalizeIndianMobile } from "@/lib/business-rules";
 import { fmtTime } from "@/lib/day-book";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -37,6 +39,11 @@ import {
 } from "@/lib/day-book-insights";
 
 const METHOD_ORDER: PayMethodKey[] = ["cash", "upi", "card", "bank", "other"];
+
+const DayBookVarianceChart = dynamic(() => import("./day-book-variance-chart").then((m) => m.DayBookVarianceChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{children}</p>;
@@ -510,6 +517,7 @@ export function UnclosedBanner({ days, onPick }: { days: string[]; onPick: (date
 }
 
 export function VarianceHistoryCard({ history, onPickDay }: { history: ClosingHistory | undefined; onPickDay?: (date: string) => void }) {
+  const [lite] = useLightweightMode();
   const closings = history?.closings || [];
   if (closings.length === 0) return null;
   const shortCount = closings.filter((c) => c.variance < 0).length;
@@ -524,22 +532,7 @@ export function VarianceHistoryCard({ history, onPickDay }: { history: ClosingHi
         </span>
       </div>
       <div className="h-36">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.25} />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={10} interval="preserveStartEnd" />
-            <YAxis tickLine={false} axisLine={false} fontSize={10} />
-            <ReferenceLine y={0} stroke="currentColor" opacity={0.3} />
-            <Tooltip formatter={(v) => inr(Number(v))} labelFormatter={(_l, p) => (p?.[0]?.payload ? fmtDate(p[0].payload.date) : "")} contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }} />
-            {/* Click a bar to jump straight to that day in the Day Book — previously a red bar
-                could only be read ("something was short that day"), not opened to see why. */}
-            <Bar dataKey="variance" name="Variance" radius={[3, 3, 0, 0]} cursor={onPickDay ? "pointer" : undefined} onClick={(d: unknown) => onPickDay?.((d as { date: string }).date)}>
-              {data.map((d) => (
-                <Cell key={d.date} fill={d.variance === 0 ? "#94a3b8" : d.variance < 0 ? "#ef4444" : "#059669"} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+        <LiteChartGate>{!lite && <DayBookVarianceChart data={data} onPickDay={onPickDay} />}</LiteChartGate>
       </div>
     </ReportCard>
   );

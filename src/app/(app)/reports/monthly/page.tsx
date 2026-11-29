@@ -1,19 +1,26 @@
 "use client";
 
 import { useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useReportsData } from "@/hooks/use-reports-data";
 import { useExpenses } from "@/hooks/use-expenses";
 import { useEmployees } from "@/hooks/use-employees";
 import { useAllPayslips } from "@/hooks/use-payroll";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { getStitchingPnl } from "@/lib/analytics";
 import { inr } from "@/lib/format";
 import { ReportShell, ReportCard, ReportTable, ReportTotalsRow, Th, Td } from "@/components/reports/report-shell";
 import { ReportActionsMenu } from "@/components/reports/report-actions-menu";
+import { LiteChartGate } from "@/components/ui/lite-chart-gate";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BalanceDue } from "@/components/ui/money-text";
 import { MobileRecordList, MobileRecordCard, MobileRecordHeader, MobileRecordRow } from "@/components/ui/mobile-record-list";
-import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import { ReportFilterBar } from "@/components/reports/report-filter-bar";
+
+const MonthlyChart = dynamic(() => import("./monthly-chart").then((m) => m.MonthlyChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 import { useReportDateRange, isWithinDateRange } from "@/lib/report-date-range";
 import { useTableSort } from "@/hooks/use-table-sort";
 
@@ -47,6 +54,7 @@ export default function MonthlyPnlPage() {
   const { data: employees, isLoading: employeesLoading } = useEmployees();
   const { data: payslips, isLoading: payslipsLoading } = useAllPayslips();
   const { preset, setPreset, customFrom, setCustomFrom, customTo, setCustomTo, range } = useReportDateRange();
+  const [lite] = useLightweightMode();
 
   const monthly = useMemo(
     () =>
@@ -118,24 +126,7 @@ export default function MonthlyPnlPage() {
 
       <ReportCard className="p-4">
         <div className="h-64 sm:h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={monthly} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.25} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-              <YAxis tickLine={false} axisLine={false} fontSize={11} />
-              <Tooltip
-                formatter={(v) => inr(Number(v))}
-                contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-              />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Area type="monotone" dataKey="billed" name="Billed" stroke="var(--color-primary)" strokeWidth={2} fill="var(--color-primary)" fillOpacity={0.12} />
-              <Area type="monotone" dataKey="collected" name="Collected" stroke="#059669" strokeWidth={2} fill="#059669" fillOpacity={0.12} />
-              <Area type="monotone" dataKey="netProfit" name="Net Profit" stroke="#7c3aed" strokeWidth={2} fill="#7c3aed" fillOpacity={0.1} />
-              <Area type="monotone" dataKey="tailoringExpense" name="Tailoring Expense" stroke="#ef4444" strokeWidth={2} fill="#ef4444" fillOpacity={0.08} />
-              <Area type="monotone" dataKey="tailorSalaryExpense" name="Salary Paid to Tailor" stroke="#f97316" strokeWidth={2} fill="#f97316" fillOpacity={0.08} />
-              <Area type="monotone" dataKey="tailorPayrollCost" name="Tailor Payroll" stroke="#d946ef" strokeWidth={2} fill="#d946ef" fillOpacity={0.08} />
-            </AreaChart>
-          </ResponsiveContainer>
+          <LiteChartGate>{!lite && <MonthlyChart data={monthly} />}</LiteChartGate>
         </div>
       </ReportCard>
 

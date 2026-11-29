@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import dynamic from "next/dynamic";
 import { WarningDuotoneIcon } from "@/components/icons/duotone-icons";
 import Link from "next/link";
 
@@ -8,12 +9,14 @@ import { useReportsData } from "@/hooks/use-reports-data";
 import { useEmployees } from "@/hooks/use-employees";
 import { useShopSettings } from "@/hooks/use-shop-settings";
 import { useAppSetting } from "@/hooks/use-app-setting";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { getOverdueInProduction } from "@/lib/analytics";
 import { STAGE_META, buildWhatsAppUrl, type Stage } from "@/lib/business-rules";
 import { DEFAULT_STITCHING_WHATSAPP_TEMPLATES } from "@/lib/stitching-whatsapp";
 import { fmtDate, inr } from "@/lib/format";
 import { ReportShell, ReportCard, ReportTable, Th, Td } from "@/components/reports/report-shell";
 import { ReportActionsMenu } from "@/components/reports/report-actions-menu";
+import { LiteChartGate } from "@/components/ui/lite-chart-gate";
 import { StageBadge } from "@/components/orders/stage-badge";
 import { StatCard } from "@/components/ui/stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -21,8 +24,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BalanceDue } from "@/components/ui/money-text";
 import { WhatsAppIconButton } from "@/components/ui/whatsapp-button";
 import { MobileRecordList, MobileRecordCard, MobileRecordHeader, MobileRecordRow } from "@/components/ui/mobile-record-list";
-import { BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from "recharts";
 import { useTableSort } from "@/hooks/use-table-sort";
+
+const OverdueChart = dynamic(() => import("./overdue-chart").then((m) => m.OverdueChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 
 type OverdueRow = ReturnType<typeof getOverdueInProduction>[number];
 
@@ -59,6 +66,7 @@ export default function OverdueOrdersPage() {
   const { data: employees } = useEmployees();
   const { data: shop } = useShopSettings();
   const { data: waTemplates } = useAppSetting("stitchingWhatsAppTemplates", DEFAULT_STITCHING_WHATSAPP_TEMPLATES);
+  const [lite] = useLightweightMode();
 
   const employeeNameById = useMemo(() => new Map((employees || []).map((e) => [e.id, e.name])), [employees]);
 
@@ -139,22 +147,7 @@ export default function OverdueOrdersPage() {
             <ReportCard className="p-4">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Overdue orders by how late they are</p>
               <div className="h-52">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={bySeverity} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.25} />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-                    <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
-                    <Tooltip
-                      formatter={(v) => [v, "Orders"]}
-                      contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-                    />
-                    <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                      {bySeverity.map((b) => (
-                        <Cell key={b.label} fill={b.color} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                <LiteChartGate>{!lite && <OverdueChart data={bySeverity} />}</LiteChartGate>
               </div>
             </ReportCard>
           )}

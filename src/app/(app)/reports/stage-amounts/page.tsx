@@ -1,20 +1,27 @@
 "use client";
 
 import { useMemo } from "react";
+import dynamic from "next/dynamic";
 import { Inbox, Scissors, Shirt, Sparkles, PackageCheck, Truck, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useReportsData } from "@/hooks/use-reports-data";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { getStageAmounts, type StageAmountRow } from "@/lib/analytics";
 import { STAGE_META, type Stage } from "@/lib/business-rules";
 import { inr } from "@/lib/format";
 import { ReportShell, ReportCard, ReportTable, ReportTotalsRow, Th, Td } from "@/components/reports/report-shell";
 import { ReportActionsMenu } from "@/components/reports/report-actions-menu";
+import { LiteChartGate } from "@/components/ui/lite-chart-gate";
 import { StatCard } from "@/components/ui/stat-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MobileRecordList, MobileRecordCard, MobileRecordHeader, MobileRecordRow } from "@/components/ui/mobile-record-list";
-import { BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from "recharts";
 import { ReportFilterBar } from "@/components/reports/report-filter-bar";
 import { useReportDateRange, isWithinDateRange } from "@/lib/report-date-range";
+
+const StageAmountsChart = dynamic(() => import("./stage-amounts-chart").then((m) => m.StageAmountsChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 
 const STAGE_ICONS: Record<Stage, LucideIcon> = {
   received: Inbox,
@@ -44,6 +51,7 @@ const STAGE_COLORS: Record<Stage, string> = {
 export default function StageAmountsPage() {
   const { orders, isLoading } = useReportsData();
   const { preset, setPreset, customFrom, setCustomFrom, customTo, setCustomTo, range } = useReportDateRange();
+  const [lite] = useLightweightMode();
 
   const rows: StageAmountRow[] = useMemo(
     () => getStageAmounts(orders.filter((o) => isWithinDateRange(o.inDate, range))),
@@ -93,22 +101,7 @@ export default function StageAmountsPage() {
 
       <ReportCard className="p-4">
         <div className="h-64 sm:h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.25} />
-              <XAxis dataKey="stage" tickLine={false} axisLine={false} fontSize={11} />
-              <YAxis tickLine={false} axisLine={false} fontSize={11} />
-              <Tooltip
-                formatter={(v) => inr(Number(v))}
-                contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-              />
-              <Bar dataKey="total" radius={[6, 6, 0, 0]}>
-                {chartData.map((d) => (
-                  <Cell key={d.stage} fill={d.fill} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <LiteChartGate>{!lite && <StageAmountsChart data={chartData} />}</LiteChartGate>
         </div>
       </ReportCard>
 

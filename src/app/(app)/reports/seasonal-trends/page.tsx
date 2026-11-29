@@ -1,15 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { useReportsData } from "@/hooks/use-reports-data";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { getSeasonalTrends } from "@/lib/analytics";
 import { inr } from "@/lib/format";
 import { ReportShell, ReportCard, ReportTable, ReportTotalsRow, Th, Td } from "@/components/reports/report-shell";
 import { ReportActionsMenu } from "@/components/reports/report-actions-menu";
+import { LiteChartGate } from "@/components/ui/lite-chart-gate";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { MobileRecordList, MobileRecordCard, MobileRecordHeader, MobileRecordRow } from "@/components/ui/mobile-record-list";
+
+const SeasonalTrendsChart = dynamic(() => import("./seasonal-trends-chart").then((m) => m.SeasonalTrendsChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ReportFilterBar } from "@/components/reports/report-filter-bar";
 import { useReportDateRange, isWithinDateRange } from "@/lib/report-date-range";
@@ -33,6 +40,7 @@ export default function SeasonalTrendsPage() {
   const { orders, isLoading } = useReportsData();
   const { preset, setPreset, customFrom, setCustomFrom, customTo, setCustomTo, range } = useReportDateRange();
   const [garmentType, setGarmentType] = useState("all");
+  const [lite] = useLightweightMode();
 
   const garmentTypes = useMemo(() => {
     const set = new Set(orders.flatMap((o) => o.garments.map((g) => g.type)).filter(Boolean));
@@ -96,18 +104,7 @@ export default function SeasonalTrendsPage() {
 
       <ReportCard className="p-4">
         <div className="h-64 sm:h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={seasonal} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.25} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={10} interval="preserveStartEnd" />
-              <YAxis tickLine={false} axisLine={false} fontSize={11} />
-              <Tooltip
-                formatter={(v) => inr(Number(v))}
-                contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-              />
-              <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#0EA5E9" strokeWidth={2} fill="#0EA5E9" fillOpacity={0.12} />
-            </AreaChart>
-          </ResponsiveContainer>
+          <LiteChartGate>{!lite && <SeasonalTrendsChart data={seasonal} />}</LiteChartGate>
         </div>
       </ReportCard>
 

@@ -1,15 +1,22 @@
 "use client";
 
 import { useMemo } from "react";
+import dynamic from "next/dynamic";
 import { TrendingUp } from "lucide-react";
-import { BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from "recharts";
 import { useExpenses } from "@/hooks/use-expenses";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { inr } from "@/lib/format";
 import { ReportShell, ReportCard, ReportTable, ReportTotalsRow, Th, Td } from "@/components/reports/report-shell";
 import { ReportActionsMenu } from "@/components/reports/report-actions-menu";
+import { LiteChartGate } from "@/components/ui/lite-chart-gate";
 import { MobileRecordList, MobileRecordCard, MobileRecordHeader, MobileRecordRow } from "@/components/ui/mobile-record-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+
+const TrendsChart = dynamic(() => import("./trends-chart").then((m) => m.TrendsChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 
 const MONTHS_SHOWN = 6;
 // A fixed, distinct-hue palette (not derived from CSS vars) so each payment method keeps the
@@ -18,6 +25,7 @@ const METHOD_COLORS = ["#2563eb", "#059669", "#d97706", "#dc2626", "#7c3aed", "#
 
 export default function ExpenseTrendsPage() {
   const { data: expenses, isLoading } = useExpenses();
+  const [lite] = useLightweightMode();
 
   const { monthly, methodTotals, methods, grandTotal } = useMemo(() => {
     const now = new Date();
@@ -76,24 +84,7 @@ export default function ExpenseTrendsPage() {
           <ReportCard className="p-4">
             <h2 className="mb-2 text-sm font-semibold">Monthly spend by payment method</h2>
             <div className="h-64 sm:h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthly} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.25} />
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-                  <YAxis tickLine={false} axisLine={false} fontSize={11} />
-                  <Tooltip
-                    formatter={(v) => inr(Number(v))}
-                    contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-                  />
-                  {methods.map((m, i) => (
-                    <Bar key={m} dataKey={m} stackId="expense" fill={METHOD_COLORS[i % METHOD_COLORS.length]} radius={i === methods.length - 1 ? [4, 4, 0, 0] : undefined}>
-                      {monthly.map((_, idx) => (
-                        <Cell key={idx} />
-                      ))}
-                    </Bar>
-                  ))}
-                </BarChart>
-              </ResponsiveContainer>
+              <LiteChartGate>{!lite && <TrendsChart data={monthly} methods={methods} />}</LiteChartGate>
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
               {methods.map((m, i) => (

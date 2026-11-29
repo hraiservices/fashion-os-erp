@@ -3,7 +3,10 @@
 import { DateText } from "@/components/ui/date-text";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { toast } from "sonner";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
+import { LiteChartGate } from "@/components/ui/lite-chart-gate";
 import {
   TrendingUp,
   TrendingDown,
@@ -73,7 +76,18 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from "recharts";
+const FinancialSummaryChart = dynamic(() => import("./day-book-charts").then((m) => m.FinancialSummaryChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
+const ActivityByModuleChart = dynamic(() => import("./day-book-charts").then((m) => m.ActivityByModuleChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
+const RangeBilledVsCollectedChart = dynamic(() => import("./day-book-charts").then((m) => m.RangeBilledVsCollectedChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 import { cn } from "@/lib/utils";
 import { useTableSort } from "@/hooks/use-table-sort";
 import { CustomerLink } from "@/components/crm/customer-link";
@@ -307,6 +321,7 @@ const DAY_BOOK_DEFAULT_OPEN: string[] = [...DAY_BOOK_SECTION_KEYS];
 
 export default function DayBookPage() {
   const { data: user } = useCurrentUser();
+  const [lite] = useLightweightMode();
   const [openSections, setOpenSections] = usePersistedOpenSections("day-book", DAY_BOOK_DEFAULT_OPEN);
   const [date, setDate] = useState(todayISO());
   const [moduleFilter, setModuleFilter] = useState<DayBookModule | "all">("all");
@@ -884,51 +899,24 @@ export default function DayBookPage() {
             <ReportCard className="p-4">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Financial Summary</p>
               <div className="h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={financialChartData} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.25} />
-                    <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={11} />
-                    <YAxis tickLine={false} axisLine={false} fontSize={11} />
-                    <Tooltip formatter={(v) => inr(Number(v))} contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }} />
-                    <Bar
-                      dataKey="value"
-                      radius={[4, 4, 0, 0]}
-                      cursor="pointer"
-                      onClick={(d: unknown) => {
-                        const m = CHART_MODULE[(d as { name?: string }).name || ""];
+                <LiteChartGate>
+                  {!lite && (
+                    <FinancialSummaryChart
+                      data={financialChartData}
+                      onBarClick={(name) => {
+                        const m = CHART_MODULE[name];
                         if (m) focusModule(m);
                       }}
-                    >
-                      {financialChartData.map((d) => (
-                        <Cell key={d.name} fill={d.color} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                    />
+                  )}
+                </LiteChartGate>
               </div>
             </ReportCard>
 
             <ReportCard className="p-4">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Activity by Module</p>
               <div className="h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={moduleCounts} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" horizontal={false} opacity={0.25} />
-                    <XAxis type="number" tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
-                    <YAxis type="category" dataKey="label" tickLine={false} axisLine={false} fontSize={11} width={80} />
-                    <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }} />
-                    <Bar
-                      dataKey="count"
-                      fill="#0ea5e9"
-                      radius={[0, 4, 4, 0]}
-                      cursor="pointer"
-                      onClick={(d: unknown) => {
-                        const m = (d as { module?: DayBookModule }).module;
-                        if (m) focusModule(m);
-                      }}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+                <LiteChartGate>{!lite && <ActivityByModuleChart data={moduleCounts} onBarClick={focusModule} />}</LiteChartGate>
               </div>
             </ReportCard>
           </div>
@@ -1111,6 +1099,7 @@ export default function DayBookPage() {
 }
 
 function RangeView({ days, onPickDay }: { days: RangeDay[]; onPickDay: (date: string) => void }) {
+  const [lite] = useLightweightMode();
   const totals = days.reduce(
     (t, d) => ({
       totalBilled: t.totalBilled + d.totalBilled,
@@ -1148,17 +1137,7 @@ function RangeView({ days, onPickDay }: { days: RangeDay[]; onPickDay: (date: st
           />
         </div>
         <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chart} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.25} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} interval="preserveStartEnd" />
-              <YAxis tickLine={false} axisLine={false} fontSize={11} />
-              <Tooltip formatter={(v) => inr(Number(v))} contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }} />
-              <Bar dataKey="totalBilled" name="Billed" fill="#0ea5e9" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="payments" name="Collected" fill="#059669" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="expenses" name="Expenses" fill="#ef4444" radius={[3, 3, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <LiteChartGate>{!lite && <RangeBilledVsCollectedChart data={chart} />}</LiteChartGate>
         </div>
       </ReportCard>
 

@@ -2,9 +2,11 @@
 
 import { DateText } from "@/components/ui/date-text";
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { ArrowRight } from "lucide-react";
 import { ClockDuotoneIcon } from "@/components/icons/duotone-icons";
 import { useStageTiming, type StageTimingRow } from "@/hooks/use-stage-timing";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { useTableSort } from "@/hooks/use-table-sort";
 import { useReportDateRange, DATE_RANGE_PRESET_LABELS } from "@/lib/report-date-range";
 import { fmtDate, fmtTime, fmtMinutes } from "@/lib/format";
@@ -12,15 +14,18 @@ import { ReportShell, ReportCard, ReportTable, Th, Td } from "@/components/repor
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ReportFilterBar } from "@/components/reports/report-filter-bar";
 import { ReportActionsMenu } from "@/components/reports/report-actions-menu";
+import { LiteChartGate } from "@/components/ui/lite-chart-gate";
 import { StatCard } from "@/components/ui/stat-card";
 import { StageBadge } from "@/components/orders/stage-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MobileRecordList, MobileRecordCard, MobileRecordHeader, MobileRecordRow } from "@/components/ui/mobile-record-list";
-import { BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from "recharts";
 import Link from "next/link";
 
-const STAGE_BAR_COLOR = "#0ea5e9";
+const ReportStageTimingChart = dynamic(() => import("./stage-timing-chart").then((m) => m.ReportStageTimingChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 
 const SORT_COMPARATORS: Record<string, (a: StageTimingRow, b: StageTimingRow) => number> = {
   date: (a, b) => new Date(a.changedAt).getTime() - new Date(b.changedAt).getTime(),
@@ -42,6 +47,7 @@ const SORT_DESC_KEYS = new Set(["date", "minutes"]);
  */
 export default function StageTimingPage() {
   const { preset, setPreset, customFrom, setCustomFrom, customTo, setCustomTo, range } = useReportDateRange();
+  const [lite] = useLightweightMode();
   const { data, isLoading, isError, error } = useStageTiming(range);
   const [toStage, setToStage] = useState("all");
 
@@ -169,22 +175,7 @@ export default function StageTimingPage() {
                 <p className="py-8 text-center text-sm text-muted-foreground">No stage changes in this range.</p>
               ) : (
                 <div className="h-56">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={byStage} margin={{ top: 4, right: 8, bottom: 0, left: -16 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.25} />
-                      <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-                      <YAxis tickLine={false} axisLine={false} fontSize={11} />
-                      <Tooltip
-                        formatter={(v, _n, item) => [fmtMinutes(Number(v)), `Avg (${item.payload.count} change${item.payload.count === 1 ? "" : "s"})`]}
-                        contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-                      />
-                      <Bar dataKey="avgMinutes" radius={[4, 4, 0, 0]}>
-                        {byStage.map((b) => (
-                          <Cell key={b.stage} fill={STAGE_BAR_COLOR} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <LiteChartGate>{!lite && <ReportStageTimingChart data={byStage} />}</LiteChartGate>
                 </div>
               )}
             </ReportCard>

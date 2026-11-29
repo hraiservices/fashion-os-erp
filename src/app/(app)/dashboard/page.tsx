@@ -22,7 +22,12 @@ import { GettingStartedTab } from "@/components/dashboard/getting-started-tab";
 import { RecentUpdatesTab } from "@/components/dashboard/recent-updates-tab";
 import { GetSupportTab } from "@/components/dashboard/get-support-tab";
 import { DigitalClock } from "@/components/dashboard/digital-clock";
-import { LiveUsersCard } from "@/components/dashboard/live-users-card";
+import dynamic from "next/dynamic";
+
+// Dynamically imported — its login-activity sparkline pulls in Recharts, and the card already
+// doesn't render at all under Light Weight mode (see the conditional below); a static import
+// here would still bundle that chart code into the dashboard page regardless.
+const LiveUsersCard = dynamic(() => import("@/components/dashboard/live-users-card").then((m) => m.LiveUsersCard), { ssr: false });
 import { isWidgetVisibleForRole, type WidgetInstance } from "@/lib/dashboard-widgets";
 import { useAppSetting } from "@/hooks/use-app-setting";
 import { DEFAULT_CARD_HEADER_BG_CONFIG, cardHeaderBgDarkOpacity, cardHeaderBgOpacity, resolveCardHeaderBgUrl, type CardHeaderBgConfig } from "@/lib/card-header-bg";

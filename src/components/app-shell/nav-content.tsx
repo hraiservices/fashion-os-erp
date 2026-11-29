@@ -76,7 +76,7 @@ function FlatLink({ item, active, onNavigate, collapsed }: { item: NavFlatItem; 
           "flex flex-1 items-center gap-3 rounded-lg px-3 py-3.5 text-[17px] font-medium transition-colors sm:py-2 sm:text-sm",
           PRESS_FEEDBACK,
           collapsed && "justify-center px-0",
-          active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+          active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/50"
         )}
       >
         <Icon className="size-[22px] shrink-0 sm:size-[18px]" />
@@ -101,7 +101,7 @@ function GroupIndexLink({ group, pathname, onNavigate, collapsed }: { group: Nav
         "flex items-center gap-3 rounded-lg px-3 py-3.5 text-[17px] font-medium transition-colors sm:py-2 sm:text-sm",
         PRESS_FEEDBACK,
         collapsed && "justify-center px-0",
-        active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+        active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/50"
       )}
     >
       <Icon className="size-[22px] shrink-0 sm:size-[18px]" />
@@ -153,7 +153,7 @@ function CollapsedGroupFlyout({
               className={cn(
                 "flex w-full items-center justify-center rounded-lg px-0 py-3.5 transition-colors sm:py-2",
                 PRESS_FEEDBACK,
-                groupActive ? "text-sidebar-foreground" : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                groupActive ? "text-sidebar-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/50"
               )}
             >
               <Icon className="size-[22px] shrink-0 sm:size-[18px]" />
@@ -226,7 +226,7 @@ function GroupNav({
   const rowClass = cn(
     "flex w-full items-center gap-3 rounded-lg px-3 py-3.5 text-[17px] font-medium transition-colors sm:py-2 sm:text-sm",
     PRESS_FEEDBACK,
-    groupActive ? "text-sidebar-foreground" : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+    groupActive ? "text-sidebar-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/50"
   );
 
   // Only pin a separate "Overview" link when the group's index page isn't already one of
@@ -255,7 +255,7 @@ function GroupNav({
               className={cn(
                 "block truncate rounded-md px-2.5 py-2.5 text-[15px] font-medium transition-colors sm:py-1.5 sm:text-[13px]",
                 PRESS_FEEDBACK,
-                pathname === group.indexHref ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/60 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
+                pathname === group.indexHref ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/40"
               )}
             >
               Overview
@@ -294,7 +294,7 @@ function GroupNav({
                             className={cn(
                               "block flex-1 truncate rounded-md px-2.5 py-2.5 text-[15px] transition-colors sm:py-1.5 sm:text-[13px]",
                               PRESS_FEEDBACK,
-                              active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground/60 hover:bg-sidebar-accent/40 hover:text-sidebar-foreground"
+                              active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/40"
                             )}
                           >
                             {leaf.label}

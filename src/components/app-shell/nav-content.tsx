@@ -3,13 +3,12 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ChevronRight, ChevronDown, Plus, Scissors } from "lucide-react";
+import { ChevronRight, ChevronDown, Plus } from "lucide-react";
 import { cn, PRESS_FEEDBACK } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { PRIMARY_NAV, SECONDARY_NAV, REPORTS_GROUP, resolveReportSection, MANUFACTURING_NAV_ITEM, COPILOT_NAV_ITEM, POS_NAV_ITEM, TARGETS_NAV_ITEM, PAYMENTS_RECEIVED_NAV_ITEM, settingsLeafVisible, employeesLeafVisible, ordersLeafVisible, type NavGroup, type NavLeaf, type NavFlatItem } from "@/components/app-shell/nav-config";
 import { resolveNavLayout, DEFAULT_NAV_LAYOUT, type NavLayoutSetting } from "@/lib/nav-layout";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { useShopSettings } from "@/hooks/use-shop-settings";
 import { useAppSetting } from "@/hooks/use-app-setting";
 import { useModuleEntitlements } from "@/hooks/use-module-entitlements";
 import { isModuleEnabled, isReportEnabled, isSettingEnabled } from "@/lib/entitlements";
@@ -432,19 +431,22 @@ function NavContentInner({ onNavigate, collapsed }: { onNavigate?: () => void; c
   );
 }
 
+// The sidebar's own brand mark — always Fashion Flow, deliberately never the signed-in shop's
+// logo/name (that lives in the dashboard greeting and elsewhere instead). Same marketing-site
+// convention/fallback already used by admin-console-section.tsx and signup/page.tsx.
+const MARKETING_SITE_URL = process.env.NEXT_PUBLIC_MARKETING_SITE_URL || "https://fashionflow.app";
+
 export function NavBrand({ collapsed }: { collapsed?: boolean } = {}) {
-  const { data: shop } = useShopSettings();
   return (
-    <div className={cn("flex items-center gap-2.5 py-4", collapsed ? "justify-center px-2" : "px-5")}>
-      {shop?.logoDataUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={shop.logoDataUrl} alt={shop.name || "Company logo"} className="size-10 shrink-0 rounded-lg border bg-white object-contain sm:size-8" />
-      ) : (
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:size-8">
-          <Scissors className="size-[22px] sm:size-4" />
-        </span>
-      )}
-      {!collapsed && <span className="truncate text-[18px] font-semibold tracking-tight sm:text-[15px]">{shop?.name || "Fashion Flow"}</span>}
-    </div>
+    <a
+      href={MARKETING_SITE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn("flex items-center gap-2.5 py-4 transition-opacity hover:opacity-80", collapsed ? "justify-center px-2" : "px-5")}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/icon-512.png" alt="Fashion Flow" className="size-10 shrink-0 rounded-lg object-contain sm:size-8" />
+      {!collapsed && <span className="truncate text-[18px] font-semibold tracking-tight sm:text-[15px]">Fashion Flow</span>}
+    </a>
   );
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isDayClosed } from "@/lib/day-book-server";
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
   }
 
   const { error } = await db.from("day_book_cash_adjustments").insert({ adj_date: date, kind: body.kind, amount, reason, note, created_by: user.email });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(db, user.email, `💵 Cash ${body.kind === "in" ? "in" : "out"}: ₹${amount} — ${reason}`, null, `${date}${note ? ` — ${note}` : ""}`);
   return NextResponse.json({ ok: true });
@@ -66,7 +67,7 @@ export async function DELETE(request: Request) {
   }
 
   const { error } = await db.from("day_book_cash_adjustments").delete().eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(db, user.email, `🗑️ Cash adjustment removed: ₹${row.amount} ${row.kind} — ${row.reason}`, null, row.adj_date);
   return NextResponse.json({ ok: true });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getAttendanceEmployeeId } from "@/lib/attendance-session-server";
 
@@ -20,7 +21,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     .eq("status", "pending")
     .select("id")
     .maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   if (!data) return NextResponse.json({ error: "Request not found, not yours, or no longer pending" }, { status: 409 });
 
   return NextResponse.json({ ok: true });

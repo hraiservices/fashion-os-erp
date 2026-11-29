@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -26,7 +27,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     .eq("status", "pending") // only a still-pending request can be rejected
     .select("*")
     .maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   if (!data) return NextResponse.json({ error: "Leave request not found, or is no longer pending" }, { status: 409 });
 
   await logAction(supabase, user.email, `Leave request rejected`, null, parsed.data.reason);

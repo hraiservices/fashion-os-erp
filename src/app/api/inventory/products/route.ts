@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
     result = await upsertOnce();
   }
   const { data, error } = result;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   // Replace BOM lines wholesale — same pattern as cost_sheet_items.
   await db.from("bill_of_materials").delete().eq("product_id", data.id);

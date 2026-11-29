@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
   if (parsed.data.currentPassword !== stored) return NextResponse.json({ error: "Current password is wrong" }, { status: 401 });
 
   const { error } = await serviceClient.from("app_settings").upsert({ key: "dailySnapshotPassword", value: { password: parsed.data.newPassword } });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   return NextResponse.json({ ok: true });
 }

@@ -36,22 +36,34 @@ BEGIN
   END LOOP;
 END $$;
 
--- Belt-and-suspenders: ensure a SELECT policy still exists (recreate the standard permissive
--- one if the loop above happened to remove an 'ALL' policy that covered SELECT too).
+-- Forensic-audit fix (2026-11, Phase 3 Finding DB-2): this used to unconditionally recreate a
+-- fully-permissive `user_roles_select_authenticated` ("FOR SELECT TO authenticated USING (true)")
+-- policy right here, as a "belt-and-suspenders" measure. `lockdown_reads_per_row.sql` later
+-- replaced it with a correctly row-scoped `user_roles_select_scoped` policy — but only ever
+-- dropped the permissive one if it still had that exact name, and never targeted this file's
+-- policy by name. Since `scripts/sync-migrations.mjs` applies every migration file in plain
+-- alphabetical filename order, and "lockdown_reads_per_row.sql" sorts BEFORE
+-- "lockdown_user_roles_writes.sql" (r < u), re-running the sync tool recreated the permissive
+-- policy here, LAST — and Postgres ORs permissive policies together, so the effective policy
+-- became `scoped OR true` = unconditionally true: every authenticated user, any role, could
+-- read every row of `user_roles` (email, role, custom_permissions, phone — though credential
+-- columns stay protected separately per security-invariants.test.ts's CREDENTIAL_COLUMNS).
+--
+-- Fix: never recreate the permissive policy here at all. Only drop it (idempotent — removes
+-- it wherever this bug already landed it) and leave the correctly-scoped policy that
+-- lockdown_reads_per_row.sql creates as the sole SELECT policy on this table, however many
+-- times the migrations are re-applied and in whatever order a future file is added.
 DROP POLICY IF EXISTS "user_roles_select_authenticated" ON user_roles;
-CREATE POLICY "user_roles_select_authenticated" ON user_roles
-  FOR SELECT TO authenticated
-  USING (true);
 
-CREATE POLICY "user_roles_self_bootstrap_insert" ON user_roles
-  FOR INSERT TO authenticated
-  WITH CHECK (
-    lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-    AND (
-      role = 'tailor'
-      OR NOT EXISTS (SELECT 1 FROM user_roles)
-    )
-  );
+-- Same root cause, same fix, for INSERT: this file used to recreate the OLD, visibility-buggy
+-- bootstrap-insert policy here too (`NOT EXISTS (SELECT 1 FROM user_roles)`, which — per
+-- lockdown_reads_per_row.sql's own comment — sees no rows once SELECT is correctly row-scoped,
+-- making a SECOND employee's signup look like an empty table and letting them insert themselves
+-- as admin). `lockdown_reads_per_row.sql` replaces this with a SECURITY DEFINER-backed version
+-- immune to that caller-visibility problem, via `user_roles_is_empty()`. Not recreating the old
+-- one here, for the same alphabetical-ordering reason as above, leaves that fixed version as the
+-- sole INSERT policy.
+DROP POLICY IF EXISTS "user_roles_self_bootstrap_insert" ON user_roles;
 
 -- No UPDATE or DELETE policy for `authenticated` at all — every legitimate change to an
 -- EXISTING row (role change, rename, phone, employee link) now happens exclusively through

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
       "set_report_role_access",
       { p_value: parsed.data }
     );
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return serverErrorResponse(error);
 
     await logAction(supabase, user.email, "Report access permissions updated");
     return NextResponse.json({ ok: true });

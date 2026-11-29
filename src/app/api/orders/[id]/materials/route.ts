@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -43,7 +44,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const history = [...((Array.isArray(cur.history) ? cur.history : []) as string[]), line];
 
   const { error } = await db.from("orders").update({ materials: next as unknown as Json, materials_note: note, history }).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, `🧵 Raw material updated: ${summary}`, id, missing ? `Awaiting: ${missing}` : null);
   return NextResponse.json({ materials: next, materialsNote: note });

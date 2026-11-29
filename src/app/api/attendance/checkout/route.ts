@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getAttendanceEmployeeId } from "@/lib/attendance-session-server";
@@ -124,7 +125,7 @@ export async function POST(request: Request) {
       work_notes: workNotes?.trim() || "",
     })
     .eq("id", existing.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await notifyAttendance(supabase, { employeeId, employeeName: employee.name, action: "check-out", hoursWorked });
 

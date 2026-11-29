@@ -3,9 +3,7 @@
 import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useReportsData } from "@/hooks/use-reports-data";
-import { useExpenses } from "@/hooks/use-expenses";
-import { useEmployees } from "@/hooks/use-employees";
-import { useAllPayslips } from "@/hooks/use-payroll";
+import { useOrderExpensesByOrderId } from "@/hooks/use-order-expenses";
 import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { getStitchingPnl } from "@/lib/analytics";
 import { inr } from "@/lib/format";
@@ -32,44 +30,35 @@ const SORT_COMPARATORS: Record<string, (a: MonthlyRow, b: MonthlyRow) => number>
   billed: (a, b) => a.billed - b.billed,
   collected: (a, b) => a.collected - b.collected,
   pending: (a, b) => a.pending - b.pending,
-  tailoringExpense: (a, b) => a.tailoringExpense - b.tailoringExpense,
-  tailorSalaryExpense: (a, b) => a.tailorSalaryExpense - b.tailorSalaryExpense,
-  tailorPayrollCost: (a, b) => a.tailorPayrollCost - b.tailorPayrollCost,
+  tailorCost: (a, b) => a.tailorCost - b.tailorCost,
+  materialCost: (a, b) => a.fabricCost + a.otherCost + a.stitchingExpenses - (b.fabricCost + b.otherCost + b.stitchingExpenses),
   netProfit: (a, b) => a.netProfit - b.netProfit,
 };
-const SORT_DESC_KEYS = new Set(["count", "billed", "collected", "pending", "tailoringExpense", "tailorSalaryExpense", "tailorPayrollCost", "netProfit"]);
+const SORT_DESC_KEYS = new Set(["count", "billed", "collected", "pending", "tailorCost", "materialCost", "netProfit"]);
 
 /** The month buckets shown are always the trailing 6 months (see getStitchingPnl) — the date
- *  range narrows which orders/expenses/payslips count toward each bucket, not the window of
- *  months shown.
+ *  range narrows which orders count toward each bucket, not the window of months shown.
  *
- *  Cost side (see getStitchingPnl in @/lib/analytics for the full rule): expenses filed under a
- *  category containing "tailor" (counted in full) plus expenses filed under a category
- *  containing "salar" that are linked, via the expense's Customer Link mobile number, to an
- *  employee whose role contains "tailor" — plus any Payroll payslip paid to a tailor. Profit is
- *  Billed (accrual) minus that cost, not Collected minus cost. */
+ *  Cost side (see getStitchingPnl in @/lib/analytics for the full rule, and the forensic-audit
+ *  note there): every order's cost is `computeOrderProfit()` — the same canonical calculation
+ *  used by the New/Edit Order forms, Order Details, and the Order Profitability report — summed
+ *  into the month it was billed in. Tailor Cost comes from each order's own garments[]
+ *  payableAmount; Material Cost here combines fabric, other order-level costs, and stitching
+ *  expense line items. Profit is Billed (accrual) minus that cost, not Collected minus cost. */
 export default function MonthlyPnlPage() {
   const { orders, isLoading } = useReportsData();
-  const { data: expenses, isLoading: expensesLoading } = useExpenses();
-  const { data: employees, isLoading: employeesLoading } = useEmployees();
-  const { data: payslips, isLoading: payslipsLoading } = useAllPayslips();
+  const { data: expensesByOrderId, isLoading: orderExpensesLoading } = useOrderExpensesByOrderId();
   const { preset, setPreset, customFrom, setCustomFrom, customTo, setCustomTo, range } = useReportDateRange();
   const [lite] = useLightweightMode();
 
   const monthly = useMemo(
-    () =>
-      getStitchingPnl(
-        orders.filter((o) => isWithinDateRange(o.inDate, range)),
-        (expenses || []).filter((e) => isWithinDateRange(e.date, range)),
-        employees || [],
-        (payslips || []).filter((p) => isWithinDateRange(p.paidAt, range))
-      ),
-    [orders, expenses, employees, payslips, range]
+    () => getStitchingPnl(orders.filter((o) => isWithinDateRange(o.inDate, range)), expensesByOrderId),
+    [orders, expensesByOrderId, range]
   );
   const { sortKey, sortAsc, toggleSort, applySort } = useTableSort<MonthlyRow>("reports-monthly", SORT_COMPARATORS, SORT_DESC_KEYS);
   const sortedMonthly = applySort(monthly);
 
-  if (isLoading || expensesLoading || employeesLoading || payslipsLoading) return <div className="p-4 sm:p-6"><Skeleton className="h-80 w-full" /></div>;
+  if (isLoading || orderExpensesLoading) return <div className="p-4 sm:p-6"><Skeleton className="h-80 w-full" /></div>;
 
   const totals = monthly.reduce(
     (acc, m) => ({
@@ -77,18 +66,17 @@ export default function MonthlyPnlPage() {
       billed: acc.billed + m.billed,
       collected: acc.collected + m.collected,
       pending: acc.pending + m.pending,
-      tailoringExpense: acc.tailoringExpense + m.tailoringExpense,
-      tailorSalaryExpense: acc.tailorSalaryExpense + m.tailorSalaryExpense,
-      tailorPayrollCost: acc.tailorPayrollCost + m.tailorPayrollCost,
+      tailorCost: acc.tailorCost + m.tailorCost,
+      materialCost: acc.materialCost + m.fabricCost + m.otherCost + m.stitchingExpenses,
       netProfit: acc.netProfit + m.netProfit,
     }),
-    { count: 0, billed: 0, collected: 0, pending: 0, tailoringExpense: 0, tailorSalaryExpense: 0, tailorPayrollCost: 0, netProfit: 0 }
+    { count: 0, billed: 0, collected: 0, pending: 0, tailorCost: 0, materialCost: 0, netProfit: 0 }
   );
 
   return (
     <ReportShell
       title="Stitching Monthly P&L"
-      description="Stitching orders only — billed revenue minus tailor costs (Tailoring-category expenses, tailor-linked Salaries expenses, and tailor payroll) over the last 6 months. For both revenue streams combined, see Combined P&L."
+      description="Stitching orders only — billed revenue minus each order's own tailor and material cost (the same calculation as the New/Edit Order forms and Order Profitability) over the last 6 months. For both revenue streams combined, see Combined P&L."
       actions={
         <ReportActionsMenu
           rows={sortedMonthly.map((m) => ({
@@ -97,9 +85,8 @@ export default function MonthlyPnlPage() {
             Billed: m.billed,
             Collected: m.collected,
             Pending: m.pending,
-            "Tailoring Expense": m.tailoringExpense,
-            "Salary Paid to Tailor": m.tailorSalaryExpense,
-            "Tailor Payroll": m.tailorPayrollCost,
+            "Tailor Cost": m.tailorCost,
+            "Material Cost": m.fabricCost + m.otherCost + m.stitchingExpenses,
             "Net Profit": m.netProfit,
           }))}
           filename="stitching-monthly-pl"
@@ -107,9 +94,8 @@ export default function MonthlyPnlPage() {
           summaryLines={[
             `Total billed: ${inr(totals.billed)}`,
             `Total collected: ${inr(totals.collected)}`,
-            `Total tailoring expense: ${inr(totals.tailoringExpense)}`,
-            `Total salary paid to tailor: ${inr(totals.tailorSalaryExpense)}`,
-            `Total tailor payroll: ${inr(totals.tailorPayrollCost)}`,
+            `Total tailor cost: ${inr(totals.tailorCost)}`,
+            `Total material cost: ${inr(totals.materialCost)}`,
             `Net profit: ${inr(totals.netProfit)}`,
           ]}
         />
@@ -137,9 +123,8 @@ export default function MonthlyPnlPage() {
           <MobileRecordRow label="Billed" value={inr(totals.billed)} />
           <MobileRecordRow label="Collected" value={inr(totals.collected)} valueClassName="text-emerald-600 dark:text-emerald-400" />
           <MobileRecordRow label="Pending" value={inr(totals.pending)} />
-          <MobileRecordRow label="Tailoring Expense" value={inr(totals.tailoringExpense)} valueClassName="text-red-600 dark:text-red-400" />
-          <MobileRecordRow label="Salary Paid to Tailor" value={inr(totals.tailorSalaryExpense)} valueClassName="text-red-600 dark:text-red-400" />
-          <MobileRecordRow label="Tailor Payroll" value={inr(totals.tailorPayrollCost)} valueClassName="text-red-600 dark:text-red-400" />
+          <MobileRecordRow label="Tailor Cost" value={inr(totals.tailorCost)} valueClassName="text-red-600 dark:text-red-400" />
+          <MobileRecordRow label="Material Cost" value={inr(totals.materialCost)} valueClassName="text-red-600 dark:text-red-400" />
           <MobileRecordRow label="Net Profit" value={inr(totals.netProfit)} valueClassName={totals.netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"} />
         </MobileRecordCard>
         {sortedMonthly.map((m) => (
@@ -149,9 +134,8 @@ export default function MonthlyPnlPage() {
             <MobileRecordRow label="Billed" value={inr(m.billed)} />
             <MobileRecordRow label="Collected" value={inr(m.collected)} valueClassName="text-emerald-600 dark:text-emerald-400" />
             <MobileRecordRow label="Pending" value={m.pending > 0 ? <BalanceDue amount={m.pending} /> : "—"} />
-            <MobileRecordRow label="Tailoring Expense" value={inr(m.tailoringExpense)} valueClassName="text-red-600 dark:text-red-400" />
-            <MobileRecordRow label="Salary Paid to Tailor" value={inr(m.tailorSalaryExpense)} valueClassName="text-red-600 dark:text-red-400" />
-            <MobileRecordRow label="Tailor Payroll" value={inr(m.tailorPayrollCost)} valueClassName="text-red-600 dark:text-red-400" />
+            <MobileRecordRow label="Tailor Cost" value={inr(m.tailorCost)} valueClassName="text-red-600 dark:text-red-400" />
+            <MobileRecordRow label="Material Cost" value={inr(m.fabricCost + m.otherCost + m.stitchingExpenses)} valueClassName="text-red-600 dark:text-red-400" />
             <MobileRecordRow label="Net Profit" value={inr(m.netProfit)} valueClassName={m.netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"} />
           </MobileRecordCard>
         ))}
@@ -165,9 +149,8 @@ export default function MonthlyPnlPage() {
             <Th align="right" sortKey="billed" currentSort={{ key: sortKey, asc: sortAsc }} onSort={toggleSort}>Billed</Th>
             <Th align="right" sortKey="collected" currentSort={{ key: sortKey, asc: sortAsc }} onSort={toggleSort}>Collected</Th>
             <Th align="right" sortKey="pending" currentSort={{ key: sortKey, asc: sortAsc }} onSort={toggleSort}>Pending</Th>
-            <Th align="right" sortKey="tailoringExpense" currentSort={{ key: sortKey, asc: sortAsc }} onSort={toggleSort}>Tailoring Expense</Th>
-            <Th align="right" sortKey="tailorSalaryExpense" currentSort={{ key: sortKey, asc: sortAsc }} onSort={toggleSort}>Salary Paid to Tailor</Th>
-            <Th align="right" sortKey="tailorPayrollCost" currentSort={{ key: sortKey, asc: sortAsc }} onSort={toggleSort}>Tailor Payroll</Th>
+            <Th align="right" sortKey="tailorCost" currentSort={{ key: sortKey, asc: sortAsc }} onSort={toggleSort}>Tailor Cost</Th>
+            <Th align="right" sortKey="materialCost" currentSort={{ key: sortKey, asc: sortAsc }} onSort={toggleSort}>Material Cost</Th>
             <Th align="right" sortKey="netProfit" currentSort={{ key: sortKey, asc: sortAsc }} onSort={toggleSort}>Net Profit</Th>
           </tr>
         </thead>
@@ -178,9 +161,8 @@ export default function MonthlyPnlPage() {
             <Td align="right">{inr(totals.billed)}</Td>
             <Td align="right">{inr(totals.collected)}</Td>
             <Td align="right">{inr(totals.pending)}</Td>
-            <Td align="right" className="text-red-600 dark:text-red-400">{inr(totals.tailoringExpense)}</Td>
-            <Td align="right" className="text-red-600 dark:text-red-400">{inr(totals.tailorSalaryExpense)}</Td>
-            <Td align="right" className="text-red-600 dark:text-red-400">{inr(totals.tailorPayrollCost)}</Td>
+            <Td align="right" className="text-red-600 dark:text-red-400">{inr(totals.tailorCost)}</Td>
+            <Td align="right" className="text-red-600 dark:text-red-400">{inr(totals.materialCost)}</Td>
             <Td align="right" className={totals.netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}>{inr(totals.netProfit)}</Td>
           </ReportTotalsRow>
           {sortedMonthly.map((m) => (
@@ -192,9 +174,8 @@ export default function MonthlyPnlPage() {
                 {inr(m.collected)}
               </Td>
               <Td align="right">{m.pending > 0 ? <BalanceDue amount={m.pending} /> : "—"}</Td>
-              <Td align="right" className="text-red-600 dark:text-red-400">{inr(m.tailoringExpense)}</Td>
-              <Td align="right" className="text-red-600 dark:text-red-400">{inr(m.tailorSalaryExpense)}</Td>
-              <Td align="right" className="text-red-600 dark:text-red-400">{inr(m.tailorPayrollCost)}</Td>
+              <Td align="right" className="text-red-600 dark:text-red-400">{inr(m.tailorCost)}</Td>
+              <Td align="right" className="text-red-600 dark:text-red-400">{inr(m.fabricCost + m.otherCost + m.stitchingExpenses)}</Td>
               <Td align="right" className={m.netProfit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}>{inr(m.netProfit)}</Td>
             </tr>
           ))}

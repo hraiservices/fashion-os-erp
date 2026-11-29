@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -141,7 +142,7 @@ export async function GET() {
     .order("created_at", { ascending: true })
     .limit(100);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   return NextResponse.json({ messages: data || [] });
 }
 
@@ -156,6 +157,6 @@ export async function DELETE() {
   if (!db) return NextResponse.json({ error: "Server is not configured — SUPABASE_SERVICE_ROLE_KEY is missing" }, { status: 501 });
 
   const { error } = await db.from("chatbot_messages").delete().eq("user_email", user.email);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   return NextResponse.json({ cleared: true });
 }

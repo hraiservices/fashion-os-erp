@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { computeCashAndMethods, isDayClosed } from "@/lib/day-book-server";
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
     closed_by: user.email,
     closed_at: new Date().toISOString(),
   });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(db, user.email, `🔒 Day closed: ${date}`, null, `Counted ₹${counted}, expected ₹${cash.expected}, variance ₹${variance}${note ? ` — ${note}` : ""}`);
   return NextResponse.json({ ok: true, variance, expected: cash.expected });

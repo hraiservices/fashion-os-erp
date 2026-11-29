@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -50,7 +51,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .eq("id", id)
       .select("id, employee_id")
       .maybeSingle();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return serverErrorResponse(error);
     if (!data) return NextResponse.json({ error: "Payslip not found" }, { status: 404 });
 
     await logAction(supabase, user.email, `Payslip adjusted: ${id} (${amount >= 0 ? "+" : ""}${amount})`);
@@ -63,7 +64,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     .eq("id", id)
     .select("id, employee_id")
     .maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   if (!data) return NextResponse.json({ error: "Payslip not found" }, { status: 404 });
 
   await logAction(supabase, user.email, `Payslip marked paid: ${id}`);

@@ -18,3 +18,12 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm test
+      # Forensic audit finding (2026-11, Phase 10): tsc/eslint/vitest don't catch
+      # webpack/bundler-level failures (e.g. a next/dynamic import pointing at a nonexistent
+      # path), so a PR could pass CI and still fail to deploy on Vercel with nothing catching it
+      # first. Static prerendering needs a Supabase URL/key to construct a client at build time
+      # (even though no network call to it happens during this check) — placeholders are enough.
+      - run: npx next build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key

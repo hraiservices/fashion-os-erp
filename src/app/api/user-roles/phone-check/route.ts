@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { normalizePhone } from "@/lib/auth-errors";
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
     .from("user_roles")
     .select("email, linked_employee_id, pin_hash, pin_locked_until")
     .eq("phone", phone);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   if (!rows || rows.length === 0) return NextResponse.json({ found: false });
   if (rows.length > 1) {

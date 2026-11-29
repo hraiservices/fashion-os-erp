@@ -1,0 +1,19 @@
+-- Forensic audit remediation (2026-11, Phase 3 Finding DB-2). Immediate containment for any
+-- deployment that already has the permissive `user_roles_select_authenticated` policy
+-- coexisting with the correctly-scoped `user_roles_select_scoped` one (Postgres ORs permissive
+-- policies together, so `scoped OR true` = unconditionally true for SELECT). This migration
+-- itself is a one-line idempotent drop, standalone, so it closes the hole immediately without
+-- depending on a deployment re-running every migration file via scripts/sync-migrations.mjs.
+-- The root cause (lockdown_user_roles_writes.sql unconditionally recreating this policy) is
+-- fixed at the source in that same file, so this hazard cannot be reintroduced on a future
+-- full resync either.
+--
+-- Deliberately does NOT touch "user_roles_self_bootstrap_insert" here: that policy name is
+-- shared by both the old, visibility-buggy INSERT policy and lockdown_reads_per_row.sql's fixed
+-- replacement (DROP+CREATE under the same name). This file sorts alphabetically AFTER
+-- lockdown_reads_per_row.sql, so the fixed version already exists under that name by the time
+-- this runs — dropping it here with nothing to replace it would leave INSERT with no policy at
+-- all, breaking first-time signup. Its root cause is fixed the same way as SELECT's, directly in
+-- lockdown_user_roles_writes.sql (no longer recreates the old version), which is sufficient on
+-- any environment that re-applies migrations via scripts/sync-migrations.mjs.
+DROP POLICY IF EXISTS "user_roles_select_authenticated" ON user_roles;

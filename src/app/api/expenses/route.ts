@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from "next/server";
 import { z } from "zod";
+import { serverErrorResponse } from "@/lib/server-error";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { mapExpenseRow } from "@/lib/types";
@@ -35,7 +36,7 @@ export async function GET() {
     .order("date", { ascending: false })
     .order("created_at", { ascending: false });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   const expenses = await Promise.all(
     (data || []).map(async (row) => {
       const mapped = mapExpenseRow(row);
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
     .select()
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   let expense = mapExpenseRow(data);
 
   if (fd.receiptDataUrl) {

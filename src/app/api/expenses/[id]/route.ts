@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -72,7 +73,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     .select()
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   const expense = mapExpenseRow(data);
   if (expense.receiptPath) expense.receiptUrl = await signExpenseReceiptUrl(db, expense.receiptPath);
   await logAction(supabase, user.email, `Expense updated: ${fd.category}`);
@@ -94,7 +95,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   // for reconstructing what happened after the fact.
   const { data: row } = await db.from("expenses").select("category, amount, receipt_path").eq("id", id).maybeSingle();
   const { error } = await db.from("expenses").delete().eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   if (row?.receipt_path) await deleteExpenseReceipt(db, row.receipt_path);
 
   await logAction(supabase, user.email, `🗑️ Expense deleted: ${row?.category || id}${row ? ` — ₹${row.amount}` : ""}`);

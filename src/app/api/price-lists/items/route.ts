@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -26,6 +27,6 @@ export async function POST(request: Request) {
   const { error } = await db
     .from("price_list_items")
     .upsert({ price_list_id: fd.priceListId, product_id: fd.productId, price: fd.price }, { onConflict: "price_list_id,product_id" });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   return NextResponse.json({ ok: true });
 }

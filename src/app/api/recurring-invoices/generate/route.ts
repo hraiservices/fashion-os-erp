@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { createServiceClient } from "@/lib/supabase/service";
 import { generateInvoiceFromProfile } from "@/lib/generate-recurring-invoice";
 import { recurringProfileIsDue } from "@/lib/recurring-invoices";
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
   }
 
   const { data: rows, error } = await supabase.from("recurring_invoice_profiles").select("*").eq("active", true);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   const today = istDateString();
   const dueProfiles = (rows || []).map(mapRecurringInvoiceProfileRow).filter((p) => recurringProfileIsDue(p, today));

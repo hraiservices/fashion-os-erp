@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { logAction } from "@/lib/logging";
@@ -17,7 +18,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const { data: po } = await db.from("purchase_orders").select("po_number").eq("id", id).maybeSingle();
 
   const { error } = await db.from("purchase_orders").update({ status: "cancelled" }).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, `Purchase order cancelled: ${po?.po_number ?? id}`);
   return NextResponse.json({ ok: true });

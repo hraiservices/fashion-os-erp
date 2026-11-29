@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
     .from("user_roles")
     .update({ pin_hash, failed_pin_attempts: 0, pin_locked_until: null })
     .eq("email", email);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, pin ? `PIN set for ${email}` : `PIN removed for ${email}`);
   return NextResponse.json({ ok: true });

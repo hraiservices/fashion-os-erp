@@ -80,14 +80,25 @@ export default function RootLayout({
             shaving a round-trip off however long the fallback font is visible for. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* This device's own Light Weight mode (Settings → Account) — local only, applied before
+            React mounts (and before the font script below, which reads this class to skip the
+            webfont request entirely under Light Weight) so charts/photos/animations/fonts don't
+            flash on for a moment before turning off. See lightweight-mode.ts. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(localStorage.getItem("lite-mode")==="1")document.documentElement.classList.add("lite-mode");}catch(e){}})();`,
+          }}
+        />
         {/* Applies the shop's last-loaded font choice (cached by FontLoader in localStorage) as
             early as possible — before React hydrates and before the fresh Supabase setting comes
             back — so a repeat visit doesn't show a visible swap from the fallback font to the
             shop's actual one. First-ever visit (nothing cached yet) still shows one unavoidable
-            flash, same as before; this only fixes the far more common repeat-visit case. */}
+            flash, same as before; this only fixes the far more common repeat-visit case. Skipped
+            entirely under Light Weight mode — no webfont request, no font-swap, system font
+            stack (the `font-sans` class on <html>, already Tailwind's default) applies instead. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var c=JSON.parse(localStorage.getItem("shop-font-config"));if(!c)return;var h=document.documentElement;h.style.setProperty("font-family",'"'+c.family+'", sans-serif');h.style.setProperty("font-weight",String(c.weight));h.style.setProperty("--base-font-size",c.size+"px");var l=document.createElement("link");l.id="sw-google-font-link";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+c.family.replace(/\\s+/g,"+")+":wght@"+c.weight+"&display=swap";document.head.appendChild(l);}catch(e){}})();`,
+            __html: `(function(){try{var c=JSON.parse(localStorage.getItem("shop-font-config"));if(!c)return;var h=document.documentElement;h.style.setProperty("--base-font-size",c.size+"px");if(h.classList.contains("lite-mode"))return;h.style.setProperty("font-family",'"'+c.family+'", sans-serif');h.style.setProperty("font-weight",String(c.weight));var l=document.createElement("link");l.id="sw-google-font-link";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+c.family.replace(/\\s+/g,"+")+":wght@"+c.weight+"&display=swap";document.head.appendChild(l);}catch(e){}})();`,
           }}
         />
         {/* This device's own personal text size (Settings → Account → Text size) — local only,
@@ -96,14 +107,6 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var s=localStorage.getItem("text-size");var scales={small:0.875,default:1,large:1.125};if(s&&scales[s]!=null)document.documentElement.style.setProperty("--text-scale",String(scales[s]));}catch(e){}})();`,
-          }}
-        />
-        {/* This device's own Light Weight mode (Settings → Account) — local only, applied before
-            React mounts so charts/photos/animations don't flash on for a moment before turning
-            off. See lightweight-mode.ts. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(localStorage.getItem("lite-mode")==="1")document.documentElement.classList.add("lite-mode");}catch(e){}})();`,
           }}
         />
         {/* Same reasoning as the font script above, for the shop's accent color, sidebar style,

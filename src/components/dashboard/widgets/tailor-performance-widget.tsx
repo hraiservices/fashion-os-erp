@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { LiteChartGate } from "@/components/ui/lite-chart-gate";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Radio } from "lucide-react";
 import { UsersDuotoneIcon } from "@/components/icons/duotone-icons";
@@ -11,14 +13,15 @@ import { useOrdersLight } from "@/hooks/use-orders-light";
 import { useTailorName } from "@/hooks/use-employees";
 import { getTailorPerformance } from "@/lib/analytics";
 import { rangeStartKey, type ChartRange } from "@/lib/period-buckets";
-import { inr, inrCompact } from "@/lib/format";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
 import { LegendDot, NumberStat, useLiveRefresh } from "@/components/dashboard/widgets/chart-widget-kit";
-import {
-  ComposedChart, Bar, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid,
-} from "recharts";
+
+const TailorPerformanceChart = dynamic(() => import("./tailor-performance-chart").then((m) => m.TailorPerformanceChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 
 const RANGE_OPTIONS: { value: ChartRange; label: string }[] = [
   { value: "week", label: "Week" },
@@ -35,6 +38,7 @@ export function TailorPerformanceWidget() {
   const qc = useQueryClient();
   const tailorName = useTailorName();
   const [range, setRange] = useState<ChartRange>("month");
+  const [lite] = useLightweightMode();
 
   const { data: orders, isLoading } = useOrdersLight();
 
@@ -91,22 +95,7 @@ export function TailorPerformanceWidget() {
             <LegendDot color="#ef4444" label="Rework count" />
           </div>
           <div className="min-h-52 flex-1">
-            <LiteChartGate>
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
-                <XAxis dataKey="name" tickLine={false} axisLine={false} fontSize={11} interval={0} angle={-20} textAnchor="end" height={40} />
-                <YAxis yAxisId="rev" tickFormatter={(v) => inrCompact(v)} tickLine={false} axisLine={false} fontSize={10} />
-                <YAxis yAxisId="rework" orientation="right" allowDecimals={false} tickLine={false} axisLine={false} fontSize={10} />
-                <Tooltip
-                  formatter={(v, name) => [name === "Revenue" ? inr(Number(v)) : v, name]}
-                  contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-                />
-                <Bar yAxisId="rev" dataKey="revenue" name="Revenue" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={32} animationDuration={500} />
-                <Line yAxisId="rework" type="monotone" dataKey="reworkCount" name="Rework count" stroke="#ef4444" strokeWidth={2.5} dot={{ r: 3 }} animationDuration={500} />
-              </ComposedChart>
-            </ResponsiveContainer>
-            </LiteChartGate>
+            <LiteChartGate>{!lite && <TailorPerformanceChart data={chartData} />}</LiteChartGate>
           </div>
         </>
       )}

@@ -1,13 +1,18 @@
 "use client";
 
-import { BarChart, Bar, ResponsiveContainer, XAxis, Tooltip, CartesianGrid } from "recharts";
-import { inr } from "@/lib/format";
+import dynamic from "next/dynamic";
 import { LiteChartGate } from "@/components/ui/lite-chart-gate";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 
 export interface MonthPurchase {
   label: string;
   total: number;
 }
+
+const VendorPurchaseChartImpl = dynamic(() => import("./vendor-purchase-chart-impl").then((m) => m.VendorPurchaseChartImpl), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 
 /** Buckets a vendor's purchase-order + bill totals by month for the last 6 months (oldest
  *  first), mirroring `buildCustomerSpendByMonth` on the CRM side — a single bar series, no new
@@ -31,24 +36,13 @@ export function buildVendorPurchasesByMonth(orders: { date: string; total: numbe
 }
 
 export function VendorPurchaseChart({ data }: { data: MonthPurchase[] }) {
+  const [lite] = useLightweightMode();
   if (data.every((m) => m.total === 0)) return null;
   return (
     <div className="rounded-xl border bg-card p-4 sm:p-5">
       <h2 className="mb-2 text-sm font-semibold">Purchases — last 6 months</h2>
       <div className="h-40">
-        <LiteChartGate>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-              <Tooltip
-                formatter={(v) => [inr(Number(v)), "Purchases"]}
-                contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-              />
-              <Bar dataKey="total" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </LiteChartGate>
+        <LiteChartGate>{!lite && <VendorPurchaseChartImpl data={data} />}</LiteChartGate>
       </div>
     </div>
   );

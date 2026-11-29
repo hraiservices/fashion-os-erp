@@ -1,6 +1,7 @@
 "use client";
 
 import { useAppSetting } from "@/hooks/use-app-setting";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { DEFAULT_CARD_HEADER_BG_CONFIG, cardHeaderBgDarkOpacity, cardHeaderBgOpacity, resolveCardHeaderBgUrl, type CardHeaderBgConfig } from "@/lib/card-header-bg";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +29,10 @@ export function PageHeader({
   // linework on dark) rather than just dimmed further — the artwork is dark linework on a light
   // ground, so a flat opacity on a dark background would read as grey smudging, not a watermark.
   const { data: bgCfg } = useAppSetting<CardHeaderBgConfig>("cardHeaderBg", DEFAULT_CARD_HEADER_BG_CONFIG);
-  const cfg = bgCfg ?? DEFAULT_CARD_HEADER_BG_CONFIG;
+  const [lite] = useLightweightMode();
+  // Pure decoration, fetched over the network — skipped entirely under Light Weight mode rather
+  // than just hidden, so the image request itself never happens.
+  const cfg = lite ? { ...DEFAULT_CARD_HEADER_BG_CONFIG, enabled: false } : bgCfg ?? DEFAULT_CARD_HEADER_BG_CONFIG;
   const bgStyle = { backgroundImage: `url(${resolveCardHeaderBgUrl(cfg)})`, backgroundRepeat: "repeat", backgroundSize: "170px 170px" } as const;
 
   return (

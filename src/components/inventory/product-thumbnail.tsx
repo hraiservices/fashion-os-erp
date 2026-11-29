@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useResolvedMediaUrl } from "@/hooks/use-resolved-media-url";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { PRODUCT_MEDIA_BUCKET } from "@/lib/supabase/media-resolve";
 
 /**
@@ -22,7 +23,10 @@ export function ProductThumbnail({
   fallback: ReactNode;
 }) {
   const url = useResolvedMediaUrl(PRODUCT_MEDIA_BUCKET, imageDataUrl);
-  if (!url) return <>{fallback}</>;
+  const [lite] = useLightweightMode();
+  // Light Weight mode: same treatment as avatars — a list thumbnail is supplementary, not the
+  // thing being actively viewed, so skip the image request (not just hide it after the fact).
+  if (!url || lite) return <>{fallback}</>;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt={alt} className={className} />;
 }

@@ -41,6 +41,16 @@
   scroll-behavior: auto !important;
 }
 
+/* backdrop-blur is recomputed by the GPU on every scroll frame for whatever sits under the
+ * topbar/bottom nav/utility rail — a real, measurable compositing cost on budget Android
+ * phones, not just a visual flourish. Flattened to a plain opaque background instead. */
+.lite-mode .backdrop-blur,
+.lite-mode .backdrop-blur-md {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: var(--background) !important;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

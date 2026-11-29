@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { LiteChartGate } from "@/components/ui/lite-chart-gate";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, BarChart3, LineChart as LineChartIcon, Radio } from "lucide-react";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -12,9 +14,11 @@ import { bucketsForRange, type ChartRange } from "@/lib/period-buckets";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
 import { LegendDot, NumberStat, useLiveRefresh } from "@/components/dashboard/widgets/chart-widget-kit";
-import {
-  ComposedChart, Bar, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid,
-} from "recharts";
+
+const PipelineVelocityChart = dynamic(() => import("./pipeline-velocity-chart").then((m) => m.PipelineVelocityChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 
 type ChartKind = "bar" | "line";
 
@@ -34,6 +38,7 @@ export function PipelineVelocityWidget() {
   const qc = useQueryClient();
   const [range, setRange] = useState<ChartRange>("month");
   const [chartKind, setChartKind] = useState<ChartKind>("bar");
+  const [lite] = useLightweightMode();
 
   const { data: orders, isLoading } = useOrdersLight();
 
@@ -95,26 +100,7 @@ export function PipelineVelocityWidget() {
       </div>
 
       <div className="min-h-52 flex-1">
-        <LiteChartGate>
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-            <YAxis yAxisId="days" tickLine={false} axisLine={false} fontSize={10} />
-            <YAxis yAxisId="pct" orientation="right" domain={[0, 100]} tickFormatter={(v) => `${v}%`} tickLine={false} axisLine={false} fontSize={10} />
-            <Tooltip
-              formatter={(v, name) => [name === "On-time %" ? `${v}%` : `${v} days`, name]}
-              contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-            />
-            {chartKind === "bar" ? (
-              <Bar yAxisId="days" dataKey="avgDaysToReady" name="Avg days to Ready" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={28} animationDuration={500} />
-            ) : (
-              <Line yAxisId="days" type="monotone" dataKey="avgDaysToReady" name="Avg days to Ready" stroke="#0ea5e9" strokeWidth={2} dot={{ r: 3 }} animationDuration={500} />
-            )}
-            <Line yAxisId="pct" type="monotone" dataKey="onTimePct" name="On-time %" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} animationDuration={500} />
-          </ComposedChart>
-        </ResponsiveContainer>
-        </LiteChartGate>
+        <LiteChartGate>{!lite && <PipelineVelocityChart data={data} chartKind={chartKind} />}</LiteChartGate>
       </div>
     </section>
   );

@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
 import { LiteChartGate } from "@/components/ui/lite-chart-gate";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { ArrowRight, Radio } from "lucide-react";
 import { ClockDuotoneIcon } from "@/components/icons/duotone-icons";
 import { useStageTiming } from "@/hooks/use-stage-timing";
@@ -11,17 +13,18 @@ import { fmtMinutes } from "@/lib/format";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NumberStat, useLiveRefresh } from "@/components/dashboard/widgets/chart-widget-kit";
-import { BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from "recharts";
 
-// Same single-hue-per-magnitude-chart shortcut every other widget here uses (revenue-flow,
-// tailor-performance, ...) — one bar series, one color.
-const BAR_COLOR = "#0ea5e9";
+const StageTimingChart = dynamic(() => import("./stage-timing-chart").then((m) => m.StageTimingChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 
 /** Today's stage-change speed, at a glance — how long each stage is taking and who's fastest/
  *  slowest, click through to /reports/stage-timing for the full date-range breakdown and the
  *  per-change audit trail. */
 export function StageTimingWidget() {
   const qc = useQueryClient();
+  const [lite] = useLightweightMode();
   const today = istDateString();
   const { data, isLoading } = useStageTiming({ from: today, to: today });
 
@@ -61,24 +64,7 @@ export function StageTimingWidget() {
       ) : (
         <>
           <div className="min-h-40 flex-1">
-            <LiteChartGate>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={byStage} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis tickLine={false} axisLine={false} fontSize={10} width={32} />
-                <Tooltip
-                  formatter={(v) => [fmtMinutes(Number(v)), "Avg time in stage"]}
-                  contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-                />
-                <Bar dataKey="avgMinutes" radius={[4, 4, 0, 0]} maxBarSize={40} animationDuration={500}>
-                  {byStage.map((b) => (
-                    <Cell key={b.stage} fill={BAR_COLOR} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-            </LiteChartGate>
+            <LiteChartGate>{!lite && <StageTimingChart data={byStage} />}</LiteChartGate>
           </div>
           {(fastest || slowest) && (
             <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">

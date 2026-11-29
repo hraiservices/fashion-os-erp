@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -40,7 +41,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
 
   // Cascades to payslips (FK ON DELETE CASCADE), which un-links advances (ON DELETE SET NULL).
   const { error } = await db.from("payroll_runs").delete().eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, `Payroll run deleted: ${run?.period_start ?? id} – ${run?.period_end ?? ""}`);
   return NextResponse.json({ ok: true });
@@ -63,7 +64,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .from("payroll_runs")
       .update({ status: "finalized", finalized_at: new Date().toISOString() })
       .eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return serverErrorResponse(error);
     await logAction(supabase, user.email, `Payroll run finalized: ${id}`);
     return NextResponse.json({ ok: true });
   }

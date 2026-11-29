@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { fetchVisibleNotifications, fetchReadIds } from "@/lib/notifications-server";
@@ -26,7 +27,7 @@ export async function POST() {
         unreadIds.map((notification_id) => ({ notification_id, user_email: user.email })),
         { onConflict: "notification_id,user_email" }
       );
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      if (error) return serverErrorResponse(error);
     }
     return NextResponse.json({ ok: true, cleared: unreadIds.length });
   } catch (e) {

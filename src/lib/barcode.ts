@@ -1,6 +1,10 @@
 import JsBarcode from "jsbarcode";
 import { inr } from "@/lib/format";
 
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 /** Renders a Code128 barcode to an off-screen SVG (never attached to the visible DOM) and returns its markup. */
 function renderBarcodeSvg(value: string): string {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -18,7 +22,7 @@ export function printBarcodeLabel(product: { name: string; sku: string; barcode:
 <html>
 <head>
 <meta charset="UTF-8" />
-<title>${product.name} — Barcode Label</title>
+<title>${escapeHtml(product.name)} — Barcode Label</title>
 <style>
   body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; text-align: center; }
   .name { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
@@ -28,8 +32,8 @@ export function printBarcodeLabel(product: { name: string; sku: string; barcode:
 </style>
 </head>
 <body>
-  <div class="name">${product.name}</div>
-  <div class="sku">${product.sku}</div>
+  <div class="name">${escapeHtml(product.name)}</div>
+  <div class="sku">${escapeHtml(product.sku)}</div>
   ${svg}
   <div class="price">${inr(product.sellingPrice)}</div>
   <script>window.onload = () => { window.print(); };</script>

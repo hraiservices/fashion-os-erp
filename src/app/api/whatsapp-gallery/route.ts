@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { serverErrorResponse } from "@/lib/server-error";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
     image_paths: imagePaths,
     created_by: user.email,
   });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   const url = new URL(`/g/${token}`, request.url).toString();
   return NextResponse.json({ token, url });

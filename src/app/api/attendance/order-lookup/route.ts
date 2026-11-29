@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getAttendanceEmployeeId } from "@/lib/attendance-session-server";
 import { STAGE_META, type Stage } from "@/lib/business-rules";
@@ -66,7 +67,7 @@ export async function GET(request: Request) {
     .or(`name.ilike.%${q}%,mobile.ilike.%${q}%`)
     .order("delivery_date", { ascending: true })
     .limit(MAX_RESULTS);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   const tailorIds = Array.from(new Set((rows || []).map((r) => r.tailor).filter(Boolean)));
   const tailorNameById = new Map<string, string>();

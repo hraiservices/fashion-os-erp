@@ -11,6 +11,7 @@ import { awardLoyaltyPoints } from "@/lib/loyalty";
 import { getLoyaltyConfig } from "@/lib/settings";
 import type { ModuleEntitlements } from "@/lib/entitlements";
 import type { Database, Json } from "@/lib/supabase/database.types";
+import { getCachedAppSetting } from "@/lib/supabase/app-settings-cache";
 import { DEFAULT_DOCUMENT_NUMBERING, formatDocNumber, periodKeyFor, type DocumentNumberingSettings } from "@/lib/document-numbering";
 import { getProfiles, upsertProfile, toJson } from "@/lib/measurement-profiles";
 import { migrateOrderImages } from "@/lib/supabase/media-storage";
@@ -468,8 +469,8 @@ export async function POST(request: Request) {
 
   // Soft usage-cap warning — never blocks the order, which has already been created above.
   let limitWarning: string | undefined;
-  const { data: entSetting } = await db.from("app_settings").select("value").eq("key", "moduleEntitlements").maybeSingle();
-  const maxOrders = (entSetting?.value as ModuleEntitlements | null)?.limits?.maxOrdersPerMonth;
+  const entValue = await getCachedAppSetting(db, "moduleEntitlements");
+  const maxOrders = (entValue as ModuleEntitlements | null)?.limits?.maxOrdersPerMonth;
   if (maxOrders != null) {
     const startOfMonth = new Date();
     startOfMonth.setDate(1);

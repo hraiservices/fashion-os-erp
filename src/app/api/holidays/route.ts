@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
   let query = db.from("holidays").select("*").order("date");
   if (year) query = query.gte("date", `${year}-01-01`).lte("date", `${year}-12-31`);
   const { data, error } = await query;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   return NextResponse.json({ holidays: (data || []).map(mapHolidayRow) });
 }
 
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   const { data, error } = await db.from("holidays").insert({ name: fd.name, date: fd.date }).select("*").single();
   if (error) {
     if (error.message.includes("duplicate key")) return NextResponse.json({ error: `A holiday is already set for ${fd.date}` }, { status: 409 });
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverErrorResponse(error);
   }
 
   await logAction(supabase, user.email, `Holiday added: ${fd.name} (${fd.date})`);

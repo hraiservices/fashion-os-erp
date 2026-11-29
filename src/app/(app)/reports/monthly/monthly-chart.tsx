@@ -22,9 +22,9 @@ export function MonthlyChart({ data }: { data: MonthlyRow[] }) {
         <Area type="monotone" dataKey="billed" name="Billed" stroke="var(--color-primary)" strokeWidth={2} fill="var(--color-primary)" fillOpacity={0.12} />
         <Area type="monotone" dataKey="collected" name="Collected" stroke="#059669" strokeWidth={2} fill="#059669" fillOpacity={0.12} />
         <Area type="monotone" dataKey="netProfit" name="Net Profit" stroke="#7c3aed" strokeWidth={2} fill="#7c3aed" fillOpacity={0.1} />
-        <Area type="monotone" dataKey="tailoringExpense" name="Tailoring Expense" stroke="#ef4444" strokeWidth={2} fill="#ef4444" fillOpacity={0.08} />
-        <Area type="monotone" dataKey="tailorSalaryExpense" name="Salary Paid to Tailor" stroke="#f97316" strokeWidth={2} fill="#f97316" fillOpacity={0.08} />
-        <Area type="monotone" dataKey="tailorPayrollCost" name="Tailor Payroll" stroke="#d946ef" strokeWidth={2} fill="#d946ef" fillOpacity={0.08} />
+        <Area type="monotone" dataKey="tailorCost" name="Tailor Cost" stroke="#ef4444" strokeWidth={2} fill="#ef4444" fillOpacity={0.08} />
+        <Area type="monotone" dataKey="fabricCost" name="Fabric Cost" stroke="#f97316" strokeWidth={2} fill="#f97316" fillOpacity={0.08} />
+        <Area type="monotone" dataKey="otherCost" name="Other Cost" stroke="#d946ef" strokeWidth={2} fill="#d946ef" fillOpacity={0.08} />
       </AreaChart>
     </ResponsiveContainer>
   );

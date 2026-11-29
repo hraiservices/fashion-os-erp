@@ -13,6 +13,25 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/favicon.ico", destination: "/api/branding/icon" }];
   },
+  // Forensic audit finding (2026-11, Phase 4 Finding SEC-3): no security headers were set at
+  // all, leaving every page — including the authenticated dashboard, the checkin PIN pad, and
+  // the public order-tracking/invoice-share pages — iframeable by an arbitrary external site
+  // (clickjacking), and removing a second layer of defense a CSP would give against XSS. The
+  // app never embeds itself in an iframe anywhere (only self-contained preview iframes inside
+  // its own pages, e.g. invoice-html-preview.tsx, which this doesn't affect), so DENY is safe.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -327,4 +327,85 @@ describe("DB lockdown invariants", () => {
     expect(pos).toMatch(/expected_cash: expectedCash/);
     expect(pos).not.toMatch(/expectedCash:\s*z\.number/);
   });
+
+  it("never leaves a SECURITY DEFINER function granted to authenticated/anon unless explicitly allowlisted", () => {
+    // Forensic audit finding (2026-11, Phase 3 Finding DB-1): award_loyalty_points() was
+    // SECURITY DEFINER, granted to `authenticated`, with no permission check in the function
+    // body — a complete bypass of the API route's manageCustomers check and point cap. It wasn't
+    // in INVOKER_RPCS above because it isn't INVOKER, it's DEFINER — a different and more
+    // dangerous category that test never checked. This test closes that blind spot generically:
+    // it replays every migration file in the same plain alphabetical order
+    // scripts/sync-migrations.mjs applies them in, tracks which named functions are ever defined
+    // SECURITY DEFINER and what they're (re)granted/revoked to along the way, and fails if the
+    // function the SQL would end up with is still callable by `authenticated` or `anon` and
+    // isn't one of the few that's supposed to be public-facing.
+    const PUBLIC_ALLOWLIST = new Set([
+      "get_customer_order_status", // public order-tracking page — token-keyed, no auth
+      "get_public_invoice",        // public invoice-share page — token-keyed, no auth
+      "get_customer_statement",    // public customer-statement page — same share_token pattern
+                                    // as the two above (add_customer_statement_link.sql), returns
+                                    // only customer-safe fields keyed by an unguessable token.
+      "submit_signup_request",     // public self-signup form, before any session exists
+      "user_roles_is_empty",       // SECURITY DEFINER *helper*, not money-moving — deliberately
+                                    // granted to authenticated so first-login bootstrap can check
+                                    // table emptiness without the caller's own RLS-scoped SELECT
+                                    // seeing nothing (see lockdown_reads_per_row.sql); no args, no
+                                    // side effects, returns only a boolean.
+      "set_module_entitlements",   // granted to authenticated, but — unlike award_loyalty_points
+                                    // — performs its OWN permission check inside the function
+                                    // body (compares auth.jwt() email against the deployment's
+                                    // configured owner email and RAISEs otherwise; see
+                                    // add_module_entitlements.sql / fix_empty_search_path_
+                                    // unqualified_names.sql). The grant is intentional; the check
+                                    // that makes it safe lives in the body this test doesn't
+                                    // parse, so it must be allowlisted rather than detected.
+    ]);
+
+    const migrationsDir = join(process.cwd(), "supabase", "migrations");
+    const files = readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort();
+
+    const isDefiner = new Set<string>();
+    const grantedToPublicRole = new Set<string>();
+
+    for (const file of files) {
+      const sql = readFileSync(join(migrationsDir, file), "utf8");
+
+      // Split into per-statement function blocks so "SECURITY DEFINER" found anywhere in the
+      // file can't be misattributed to the wrong function when a file defines several.
+      const blocks = sql.split(/(?=CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b)/i);
+      for (const block of blocks) {
+        const nameMatch = block.match(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?(\w+)\s*\(/i);
+        if (!nameMatch) continue;
+        const name = nameMatch[1];
+        // Only the function's own body (up to the next CREATE FUNCTION, already sliced by the
+        // split above) counts — a later GRANT in the same block for a *different* function name
+        // doesn't happen in this codebase's migration style (one GRANT block follows its own
+        // CREATE), so scoping by block is sufficient without a full SQL parser.
+        if (/\bSECURITY\s+DEFINER\b/i.test(block)) isDefiner.add(name);
+      }
+
+      // GRANT/REVOKE can appear in later files than the CREATE, and in either order within a
+      // file — handled by replaying every file in sync order and tracking state cumulatively.
+      const grantRe = /GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?(\w+)\s*\([^)]*\)\s+TO\s+([^;]+);/gi;
+      for (const m of sql.matchAll(grantRe)) {
+        const [, name, roles] = m;
+        if (/\b(authenticated|anon|public)\b/i.test(roles)) grantedToPublicRole.add(name);
+      }
+      const revokeRe = /REVOKE\s+(?:ALL|EXECUTE)\s+ON\s+FUNCTION\s+(?:public\.)?(\w+)\s*\([^)]*\)\s+FROM\s+([^;]+);/gi;
+      for (const m of sql.matchAll(revokeRe)) {
+        const [, name, roles] = m;
+        if (/\b(authenticated|anon|public)\b/i.test(roles)) grantedToPublicRole.delete(name);
+      }
+    }
+
+    const violations = [...isDefiner]
+      .filter((name) => grantedToPublicRole.has(name) && !PUBLIC_ALLOWLIST.has(name))
+      .sort();
+
+    expect(
+      violations,
+      `SECURITY DEFINER function(s) left granted to authenticated/anon/public and not on the ` +
+        `public allowlist — this bypasses RLS AND any application-level permission check: ${violations.join(", ")}`
+    ).toEqual([]);
+  });
 });

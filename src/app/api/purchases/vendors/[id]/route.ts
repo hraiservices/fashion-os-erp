@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { logAction } from "@/lib/logging";
@@ -32,7 +33,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
         { status: 409 }
       );
     }
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverErrorResponse(error);
   }
 
   await logAction(supabase, user.email, `Vendor deleted: ${vendor?.name ?? id}`);

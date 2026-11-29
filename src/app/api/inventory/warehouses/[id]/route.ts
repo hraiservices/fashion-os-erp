@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { logAction } from "@/lib/logging";
@@ -20,7 +21,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     if (error.code === "23503") {
       return NextResponse.json({ error: "This warehouse has stock movement history and cannot be deleted." }, { status: 409 });
     }
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverErrorResponse(error);
   }
 
   await logAction(supabase, user.email, `Warehouse deleted: ${warehouse?.name ?? id}`);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -32,7 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const { error } = await db.from("work_orders").update({ status: parsed.data.status }).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, `Work order ${row.wo_number} moved to ${WO_STATUS_LABELS[parsed.data.status]}`);
   return NextResponse.json({ ok: true });

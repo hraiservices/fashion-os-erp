@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
     p_effective_from: parsed.data.effectiveFrom,
     p_created_by: user.email,
   });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   return NextResponse.json({ ok: true });
 }
@@ -53,7 +54,7 @@ export async function GET() {
     .from("tailor_rate_versions")
     .select("id, rates, effective_from, created_by, created_at")
     .order("effective_from", { ascending: false });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   const today = new Date().toISOString().slice(0, 10);
   const versions = (data || []).map((v) => ({

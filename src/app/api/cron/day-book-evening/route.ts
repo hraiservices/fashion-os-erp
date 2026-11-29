@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -42,7 +43,7 @@ export async function GET(req: Request) {
   message = await withAiNote(supabase, message);
 
   const { error } = await supabase.from("admin_notifications").insert({ type: "day_book_summary", message, read: false });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await sendPushToAll({ title: input.closing ? "Day Book summary" : "Day not closed yet", body: message, url: "/reports/day-book", critical: !input.closing }).catch(() => {});
 

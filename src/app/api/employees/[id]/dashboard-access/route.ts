@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { randomBytes } from "crypto";
 import { getServerUser } from "@/lib/auth-server";
@@ -82,7 +83,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (existingLink) {
     // Already linked — just update role/permissions/phone (mobile may have changed since linking).
     const { error } = await serviceClient.from("user_roles").update({ role, custom_permissions: custom || {}, phone: mobile }).eq("email", existingLink.email);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return serverErrorResponse(error);
     await logAction(supabase, user.email, `Dashboard access updated for ${employee.name}`);
     return NextResponse.json({ ok: true });
   }
@@ -97,7 +98,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .from("user_roles")
       .update({ role, custom_permissions: custom || {}, linked_employee_id: id })
       .eq("email", samePhone.email);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return serverErrorResponse(error);
     await logAction(supabase, user.email, `Dashboard access enabled for ${employee.name}`);
     return NextResponse.json({ ok: true });
   }

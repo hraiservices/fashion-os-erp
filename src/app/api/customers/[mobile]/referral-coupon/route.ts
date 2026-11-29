@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { mapReferralCouponRow } from "@/lib/types";
@@ -48,7 +49,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ mo
       return NextResponse.json({ coupon: mapReferralCouponRow(data) });
     }
     if (error && !error.message.includes("duplicate key")) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return serverErrorResponse(error);
     }
   }
   return NextResponse.json({ error: "Could not generate a unique coupon code — try again" }, { status: 500 });

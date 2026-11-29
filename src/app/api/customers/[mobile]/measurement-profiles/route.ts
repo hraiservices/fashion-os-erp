@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -52,7 +53,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ mo
         : setDefaultProfile(profiles, body.id);
 
   const { error } = await db.from("customers").update({ measurement_profiles: toJson(nextProfiles) }).eq("id", customer.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, `📏 Measurement profile ${body.action} for ${mobile}`, null, body.id, mobile);
 

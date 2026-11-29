@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -101,7 +102,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const pin_hash = await hashPin(parsed.data.pin);
   const { error } = await serviceClient.from("employees").update({ pin_hash }).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, `Attendance PIN set for ${employee.name}`);
   return NextResponse.json({ ok: true });
@@ -126,7 +127,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   if (blocked) return blocked;
 
   const { error } = await serviceClient.from("employees").update({ pin_hash: null }).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, `Attendance PIN removed for ${employee.name}`);
   return NextResponse.json({ ok: true });

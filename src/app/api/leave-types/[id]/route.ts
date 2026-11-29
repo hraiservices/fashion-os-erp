@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -40,7 +41,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     .eq("id", id)
     .select("*")
     .maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   if (!data) return NextResponse.json({ error: "Leave type not found" }, { status: 404 });
 
   await logAction(supabase, user.email, `Leave type updated: ${data.name}`);
@@ -62,13 +63,13 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const { count } = await db.from("leave_requests").select("id", { count: "exact", head: true }).eq("leave_type_id", id);
   if (count && count > 0) {
     const { data, error } = await db.from("leave_types").update({ active: false }).eq("id", id).select("name").maybeSingle();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return serverErrorResponse(error);
     await logAction(supabase, user.email, `Leave type deactivated (has requests, not deleted): ${data?.name}`);
     return NextResponse.json({ ok: true, deactivated: true });
   }
 
   const { data, error } = await db.from("leave_types").delete().eq("id", id).select("name").maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   await logAction(supabase, user.email, `Leave type deleted: ${data?.name}`);
   return NextResponse.json({ ok: true, deactivated: false });
 }

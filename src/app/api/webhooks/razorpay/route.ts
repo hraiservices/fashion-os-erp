@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/service";
 import { DEFAULT_ENTITLEMENTS, type ModuleEntitlements } from "@/lib/entitlements";
@@ -85,7 +86,7 @@ export async function POST(req: Request) {
     };
 
     const { error } = await supabase.from("app_settings").upsert({ key: "moduleEntitlements", value: next as never });
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return serverErrorResponse(error);
   }
   // Halted/cancelled and any other event types are already logged to billing_events above and
   // otherwise ignored — see the function doc comment for why halts don't clear paidUntil.

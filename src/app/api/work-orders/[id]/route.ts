@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -62,7 +63,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       notes: fd.notes.trim(),
     })
     .eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, `Work order updated: ${fd.woNumber}`);
   return NextResponse.json({ ok: true });
@@ -92,7 +93,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
 
   await db.from("inventory_ledger").delete().eq("ref_id", id).in("ref_type", ["work_order_consume", "work_order_produce"]);
   const { error } = await db.from("work_orders").delete().eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, `Work order deleted: ${row.wo_number}` + (row.status === "completed" ? " — stock reverted" : ""));
   return NextResponse.json({ ok: true });

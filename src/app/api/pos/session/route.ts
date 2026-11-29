@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
     .update({ status: "closed", closed_at: new Date().toISOString(), closing_cash: closingCash, expected_cash: expectedCash, notes: notes?.trim() || "" })
     .eq("id", sessionId)
     .eq("status", "open");
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   const variance = Math.round((closingCash - expectedCash) * 100) / 100;
   await logAction(

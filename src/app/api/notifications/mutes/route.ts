@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -12,7 +13,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
   const { data, error } = await supabase.from("notification_mutes").select("category").eq("user_email", user.email);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   return NextResponse.json({ muted: (data || []).map((m) => m.category) });
 }
 
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
   const error = muted
     ? (await db.from("notification_mutes").upsert({ user_email: user.email, category }, { onConflict: "user_email,category" })).error
     : (await db.from("notification_mutes").delete().eq("user_email", user.email).eq("category", category)).error;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   return NextResponse.json({ ok: true });
 }

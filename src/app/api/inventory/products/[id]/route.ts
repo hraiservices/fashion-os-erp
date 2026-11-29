@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -36,7 +37,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (barcode !== undefined) update.barcode = barcode;
 
   const { error } = await db.from("products").update(update).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   if (sellingPrice !== undefined) await logAction(supabase, user.email, `Product price updated: ${name} → ${sellingPrice}`);
   if (active !== undefined) await logAction(supabase, user.email, `Product ${active ? "unarchived" : "archived"}: ${name}`);
@@ -74,7 +75,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   }
 
   const { error } = await db.from("products").delete().eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, `Product deleted: ${product?.name ?? id}`);
   return NextResponse.json({ ok: true });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -25,11 +26,11 @@ export async function POST(request: Request) {
 
   if (fd.id) {
     const { error } = await db.from("price_lists").update({ name: fd.name, notes: fd.notes }).eq("id", fd.id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return serverErrorResponse(error);
     return NextResponse.json({ id: fd.id });
   }
 
   const { data, error } = await db.from("price_lists").insert({ name: fd.name, notes: fd.notes, created_by: user.email }).select("id").single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
   return NextResponse.json({ id: data.id });
 }

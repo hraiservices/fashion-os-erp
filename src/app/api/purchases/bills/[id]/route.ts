@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { logAction } from "@/lib/logging";
@@ -60,7 +61,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   await db.from("inventory_ledger").delete().eq("ref_type", "purchase").eq("ref_id", id);
 
   const { error } = await db.from("purchase_bills").delete().eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   await logAction(supabase, user.email, `Bill deleted: ${bill?.bill_number ?? id}`);
   return NextResponse.json({ ok: true });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { z } from "zod";
 import { getServerUser } from "@/lib/auth-server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
   }
 
   const { data: customers, error } = await supabase.from("customers").select("name, mobile, whatsapp_opt_out").overlaps("tags", tags);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   const targets = (customers || []).filter((c) => !c.whatsapp_opt_out);
   if (targets.length === 0) return NextResponse.json({ sent: 0, skipped: 0, total: 0 });

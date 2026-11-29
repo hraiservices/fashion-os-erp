@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { serverErrorResponse } from "@/lib/server-error";
 import { createServiceClient } from "@/lib/supabase/service";
 import { buildBriefingSummary } from "@/lib/ai-briefing";
 import { generateBriefing } from "@/lib/chatbot/gemini";
@@ -47,7 +48,7 @@ export async function GET(req: Request) {
     message,
     read: false,
   });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverErrorResponse(error);
 
   // Best-effort — a push failure (or push not configured at all) shouldn't fail the briefing
   // itself, which already succeeded and is visible via the in-app notification bell regardless.

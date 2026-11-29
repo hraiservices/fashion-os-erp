@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { getCachedAppSetting } from "@/lib/supabase/app-settings-cache";
 import { DEFAULT_ENTITLEMENTS, isModuleEnabled, type ModuleEntitlements } from "@/lib/entitlements";
 import { istDateString } from "@/lib/ist-date";
 import { isPlannerReminderDue } from "@/lib/planner";
@@ -21,8 +22,8 @@ export async function GET(req: Request) {
   const db = createServiceClient();
   if (!db) return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY is not configured." }, { status: 501 });
 
-  const { data: entSetting } = await db.from("app_settings").select("value").eq("key", "moduleEntitlements").maybeSingle();
-  const entitlements: ModuleEntitlements = { ...DEFAULT_ENTITLEMENTS, ...(entSetting?.value as Partial<ModuleEntitlements> | null) };
+  const entValue = await getCachedAppSetting(db, "moduleEntitlements");
+  const entitlements: ModuleEntitlements = { ...DEFAULT_ENTITLEMENTS, ...(entValue as Partial<ModuleEntitlements> | null) };
   if (!isModuleEnabled(entitlements, "targets")) return NextResponse.json({ skipped: true, reason: "Targets module is off" });
 
   const today = istDateString();

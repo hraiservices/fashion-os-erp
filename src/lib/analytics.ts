@@ -4,8 +4,7 @@ import { isOrderOutstanding } from "@/lib/balances";
 import { istDateString } from "@/lib/ist-date";
 import { isWithinDateRange, type DateRange } from "@/lib/report-date-range";
 import { computeOrderProfit } from "@/lib/order-profit";
-import { normalizePhone } from "@/lib/auth-errors";
-import type { Order, OrderLight, Customer, ReferralCoupon, OrderExpense, Expense, Employee, Payslip } from "@/lib/types";
+import type { Order, OrderLight, Customer, ReferralCoupon, OrderExpense } from "@/lib/types";
 
 function fmtMon(yyyyMm: string): string {
   const [y, m] = yyyyMm.split("-").map(Number);
@@ -62,51 +61,62 @@ export function getMonthly(orders: Order[]): MonthlyStat[] {
 }
 
 export interface StitchingPnlStat extends MonthlyStat {
-  tailoringExpense: number;
-  tailorSalaryExpense: number;
-  tailorPayrollCost: number;
-  expenseCost: number;
+  tailorCost: number;
+  stitchingExpenses: number;
+  fabricCost: number;
+  otherCost: number;
+  totalCost: number;
   netProfit: number;
 }
 
-/** Stitching Monthly P&L's cost side. Only two things count as a "stitching cost" here, per
- *  explicit business rule:
- *   1. Any expense filed under a category whose name contains "tailor" (e.g. "Tailoring") —
- *      counted in full, no employee link needed.
- *   2. Of expenses filed under a "Salaries and Wages"-type category (name contains "salar"),
- *      only the ones paid to a tailor — identified by matching the expense's Customer Link
- *      mobile number against an employee whose role contains "tailor" (case-insensitive,
- *      matching the isTailor convention used elsewhere, e.g. attendance-widget.tsx).
- *   3. Payroll payslips (the formal payroll module, separate from manual Expense entries)
- *      paid to a tailor, by the same role match — full netPay, since this report doesn't
- *      otherwise account for any per-order piece-rate/labor cost that could double-count it.
- *  Revenue stays "Billed" (accrual), matching the report's existing headline number — profit
- *  is Billed minus the cost above, not Collected minus cost. */
-export function getStitchingPnl(orders: Order[], expenses: Expense[], employees: Employee[], payslips: Payslip[]): StitchingPnlStat[] {
-  const tailorMobiles = new Set(
-    employees.filter((e) => e.role.toLowerCase().includes("tailor")).map((e) => normalizePhone(e.mobile))
-  );
-  const tailorEmployeeIds = new Set(employees.filter((e) => e.role.toLowerCase().includes("tailor")).map((e) => e.id));
-
+/** Stitching Monthly P&L's cost side — forensic-audit fix (2026-11, Phase 2/11 HIGH finding).
+ *
+ *  Previously summed shop-wide Expense rows matched by category-name string ("tailor"/"salar")
+ *  plus Payroll payslips paid to a tailor — entirely ignoring fabric/material cost, so margin
+ *  here was systematically overstated by the shop's whole fabric spend versus the per-order
+ *  Order Profitability report and the New/Edit Order forms, and exposed to the exact
+ *  double-count detectSalaryOverlap already warns about on Combined P&L, with no warning here
+ *  at all (the same tailor cost could be counted via BOTH an Expense row and a payslip).
+ *
+ *  Now derives every bucket's cost from `computeOrderProfit()` — the one canonical,
+ *  non-duplicated calculation this codebase already uses for the New Order form, Edit Order
+ *  form, Order Details, the Stitching Orders list, and the Order Profitability report — summed
+ *  per order into the month it was billed in. tailorCost is sourced from each order's own
+ *  `garments[].payableAmount`, never from expense-category string matching or payroll, so this
+ *  report can no longer double-count a tailor's pay against a Payroll run or an Expense entry
+ *  the way the old version could.
+ *
+ *  This intentionally still differs from Combined P&L's own stitching segment, which — for a
+ *  separately reasoned, documented reason (see combined-reports.ts's computeBucket) — counts
+ *  materials only and relies on shop-wide Expense/Payroll totals for labor instead of per-order
+ *  payableAmount. The two reports can legitimately disagree on the labor-cost component for a
+ *  shop that doesn't keep garments[].payableAmount up to date; this is now the ONLY remaining,
+ *  intentional source of disagreement between any two cost-reporting surfaces in this app —
+ *  previously there were three disagreeing definitions, now there are two, and both are
+ *  defensible per-report design choices rather than one of them simply omitting a cost.
+ *
+ *  Revenue stays "Billed" (accrual), matching the report's existing headline number — profit is
+ *  Billed minus the cost above, not Collected minus cost. */
+export function getStitchingPnl(
+  orders: Order[],
+  expensesByOrderId: Map<string, Pick<OrderExpense, "amount" | "category">[]>
+): StitchingPnlStat[] {
   return getMonthly(orders).map((m) => {
-    const monthExpenses = expenses.filter((e) => e.date?.startsWith(m.month));
-    const tailoringExpense = monthExpenses
-      .filter((e) => e.category.toLowerCase().includes("tailor"))
-      .reduce((s, e) => s + e.amount, 0);
-    const tailorSalaryExpense = monthExpenses
-      .filter((e) => {
-        if (!e.category.toLowerCase().includes("salar")) return false;
-        // Prefer the real employee link; fall back to matching the Customer Link mobile number
-        // against a tailor's stored mobile for expenses recorded before that link existed.
-        if (e.employeeId) return tailorEmployeeIds.has(e.employeeId);
-        return !!e.customerMobile && tailorMobiles.has(normalizePhone(e.customerMobile));
-      })
-      .reduce((s, e) => s + e.amount, 0);
-    const tailorPayrollCost = payslips
-      .filter((p) => p.status === "paid" && p.paidAt?.startsWith(m.month) && tailorEmployeeIds.has(p.employeeId))
-      .reduce((s, p) => s + (p.netPay || 0), 0);
-    const expenseCost = tailoringExpense + tailorSalaryExpense + tailorPayrollCost;
-    return { ...m, tailoringExpense, tailorSalaryExpense, tailorPayrollCost, expenseCost, netProfit: m.billed - expenseCost };
+    const monthOrders = orders.filter((o) => o.inDate?.startsWith(m.month));
+    const totals = monthOrders.reduce(
+      (acc, o) => {
+        const b = computeOrderProfit(o, expensesByOrderId.get(o.id) || []);
+        return {
+          tailorCost: acc.tailorCost + b.tailorCost,
+          stitchingExpenses: acc.stitchingExpenses + b.stitchingExpenses,
+          fabricCost: acc.fabricCost + b.fabricCost,
+          otherCost: acc.otherCost + b.otherCost,
+        };
+      },
+      { tailorCost: 0, stitchingExpenses: 0, fabricCost: 0, otherCost: 0 }
+    );
+    const totalCost = totals.tailorCost + totals.stitchingExpenses + totals.fabricCost + totals.otherCost;
+    return { ...m, ...totals, totalCost, netProfit: m.billed - totalCost };
   });
 }
 

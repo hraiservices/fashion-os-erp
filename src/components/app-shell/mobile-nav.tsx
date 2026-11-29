@@ -67,7 +67,7 @@ export function MobileNavTrigger() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 rounded-lg px-3 py-3.5 text-[17px] font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-foreground sm:py-2 sm:text-sm"
+                  className="flex items-center gap-3 rounded-lg px-3 py-3.5 text-[17px] font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent/50 sm:py-2 sm:text-sm"
                 >
                   <WhatsAppIcon className="size-[22px] shrink-0 text-[#25D366] sm:size-4" />
                   Support
@@ -79,7 +79,7 @@ export function MobileNavTrigger() {
                       setOpen(false);
                       setCopilotOpen(true);
                     }}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-3.5 text-[17px] font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-foreground sm:py-2 sm:text-sm"
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-3.5 text-[17px] font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent/50 sm:py-2 sm:text-sm"
                   >
                     <Sparkles className="size-[22px] shrink-0 sm:size-4" />
                     AI Copilot

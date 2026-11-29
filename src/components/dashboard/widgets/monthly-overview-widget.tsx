@@ -1,11 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useDashboardStats } from "@/hooks/use-dashboard-stats";
-import { inr, inrCompact } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { LiteChartGate } from "@/components/ui/lite-chart-gate";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
+
+// Dynamically imported (not a static `import ... from "recharts"` here) so Light Weight mode
+// genuinely skips downloading the chart bundle, not just rendering it — see monthly-overview-chart.tsx.
+const MonthlyOverviewChart = dynamic(() => import("./monthly-overview-chart").then((m) => m.MonthlyOverviewChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 
 function LegendDot({ color, label }: { color: string; label: string }) {
   return (
@@ -18,6 +25,7 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 
 export function MonthlyOverviewWidget() {
   const { stats, isLoading } = useDashboardStats();
+  const [lite] = useLightweightMode();
   if (isLoading || !stats) return <Skeleton className="h-72 w-full" />;
 
   return (
@@ -31,21 +39,7 @@ export function MonthlyOverviewWidget() {
         <LegendDot color="#10b981" label="Collected" />
       </div>
       <div className="h-48">
-        <LiteChartGate>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={stats.monthly} margin={{ top: 4, right: 4, bottom: 0, left: -20 }} barGap={2}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-              <YAxis tickFormatter={(v) => inrCompact(v)} tickLine={false} axisLine={false} fontSize={10} />
-              <Tooltip
-                formatter={(v, name) => [inr(Number(v)), name]}
-                contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-              />
-              <Bar dataKey="billed" name="Billed" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={32} />
-              <Bar dataKey="collected" name="Collected" fill="#10b981" radius={[3, 3, 0, 0]} maxBarSize={32} />
-            </BarChart>
-          </ResponsiveContainer>
-        </LiteChartGate>
+        <LiteChartGate>{!lite && <MonthlyOverviewChart data={stats.monthly} />}</LiteChartGate>
       </div>
     </Link>
   );

@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { LiteChartGate } from "@/components/ui/lite-chart-gate";
+import { useLightweightMode } from "@/hooks/use-lightweight-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, BarChart3, LineChart as LineChartIcon, Radio } from "lucide-react";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -15,13 +17,14 @@ import { useOrderExpenses } from "@/hooks/use-order-expenses";
 import { useAllPayslips } from "@/hooks/use-payroll";
 import { getCombinedDaily, getCombinedMonthly, type CombinedMonthStat } from "@/lib/combined-reports";
 import type { ChartRange } from "@/lib/period-buckets";
-import { inr, inrCompact } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
 import { LegendDot, MoneyStat, useLiveRefresh } from "@/components/dashboard/widgets/chart-widget-kit";
-import {
-  ComposedChart, Bar, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid,
-} from "recharts";
+
+const ProfitOverviewChart = dynamic(() => import("./profit-overview-chart").then((m) => m.ProfitOverviewChart), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />,
+});
 
 type ChartKind = "bar" | "line";
 
@@ -45,6 +48,7 @@ export function ProfitOverviewWidget() {
   const qc = useQueryClient();
   const [range, setRange] = useState<ChartRange>("month");
   const [chartKind, setChartKind] = useState<ChartKind>("bar");
+  const [lite] = useLightweightMode();
 
   const { data: orders, isLoading: l1 } = useOrdersLight();
   const { data: invoices, isLoading: l2 } = useSalesInvoices();
@@ -119,33 +123,7 @@ export function ProfitOverviewWidget() {
       </div>
 
       <div className="min-h-52 flex-1">
-        <LiteChartGate>
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-            <YAxis tickFormatter={(v) => inrCompact(v)} tickLine={false} axisLine={false} fontSize={10} />
-            <Tooltip
-              formatter={(v, name) => [inr(Number(v)), name]}
-              contentStyle={{ borderRadius: 8, border: "1px solid var(--color-border)", background: "var(--color-popover)", fontSize: 12 }}
-            />
-            {chartKind === "bar" ? (
-              <>
-                <Bar dataKey="stitchingRevenue" name="Stitching Revenue" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={24} animationDuration={500} />
-                <Bar dataKey="salesRevenue" name="Sales Revenue" fill="#8b5cf6" radius={[3, 3, 0, 0]} maxBarSize={24} animationDuration={500} />
-                <Bar dataKey="totalCost" name="Expenses" fill="#f97316" radius={[3, 3, 0, 0]} maxBarSize={24} animationDuration={500} />
-              </>
-            ) : (
-              <>
-                <Line type="monotone" dataKey="stitchingRevenue" name="Stitching Revenue" stroke="#0ea5e9" strokeWidth={2} dot={{ r: 3 }} animationDuration={500} />
-                <Line type="monotone" dataKey="salesRevenue" name="Sales Revenue" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 3 }} animationDuration={500} />
-                <Line type="monotone" dataKey="totalCost" name="Expenses" stroke="#f97316" strokeWidth={2} dot={{ r: 3 }} animationDuration={500} />
-              </>
-            )}
-            <Line type="monotone" dataKey="netProfit" name="Profit" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} animationDuration={500} />
-          </ComposedChart>
-        </ResponsiveContainer>
-        </LiteChartGate>
+        <LiteChartGate>{!lite && <ProfitOverviewChart data={data} chartKind={chartKind} />}</LiteChartGate>
       </div>
     </section>
   );

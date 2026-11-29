@@ -43,6 +43,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
             // never silently hangs for several seconds doing it.
             retry: 2,
             retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 2_000),
+            // Light Weight mode (Settings → Account): skip the refetch-on-window-focus React
+            // Query does by default — reading localStorage directly here (not a hook) since
+            // this function is invoked fresh on each focus event by the library itself, not on
+            // React's render cycle. The same kind of quiet background re-fetching described
+            // above (switching tabs, the app returning from background) is exactly what drove
+            // the Supabase egress-quota incident noted there; this gives people a way to opt out
+            // of it entirely on a slow connection, without changing the default for everyone.
+            refetchOnWindowFocus: () => {
+              try {
+                return localStorage.getItem("lite-mode") !== "1";
+              } catch {
+                return true;
+              }
+            },
           },
         },
       })

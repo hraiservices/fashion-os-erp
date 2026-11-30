@@ -445,8 +445,8 @@ export function NavBrand({ collapsed }: { collapsed?: boolean } = {}) {
       className={cn("flex items-center gap-3 py-4 transition-opacity hover:opacity-80", collapsed ? "justify-center px-2" : "px-5")}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icon-512.png" alt="Fashion Flow" className="size-14 shrink-0 rounded-lg object-contain sm:size-11" />
-      {!collapsed && <span className="truncate text-[24px] font-bold tracking-tight sm:text-[20px]">Fashion Flow</span>}
+      <img src="/icon-512.png" alt="Fashion Flow" className="size-16 shrink-0 rounded-lg object-contain sm:size-[52px]" />
+      {!collapsed && <span className="truncate text-[26px] font-bold tracking-tight sm:text-[22px]">Fashion Flow</span>}
     </a>
   );
 }

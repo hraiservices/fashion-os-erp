@@ -7,6 +7,7 @@ import { FileText, Package2, Tag, Receipt } from "lucide-react";
 import { useProducts } from "@/hooks/use-products";
 import { useSalesQuotation } from "@/hooks/use-sales-quotations";
 import { useSalesInvoice } from "@/hooks/use-sales-invoices";
+import { useOrder } from "@/hooks/use-order";
 import { useCustomerByMobile } from "@/hooks/use-customer";
 import { useCustomers } from "@/hooks/use-customers";
 import { useSaveInvoice } from "@/hooks/use-sales-mutations";
@@ -31,7 +32,7 @@ import { QuickPeekButton } from "@/components/ui/quick-peek-button";
 import { SearchSelect } from "@/components/ui/search-select";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import { ProductLineItemsEditor, salesLinesToItems, blankSalesLine, type EditableSalesLine } from "@/components/sales/product-line-items-editor";
+import { ProductLineItemsEditor, salesLinesToItems, blankSalesLine, blankCustomLine, type EditableSalesLine } from "@/components/sales/product-line-items-editor";
 import { FormActionBar } from "@/components/ui/form-action-bar";
 import { isNativePlatform } from "@/lib/capacitor";
 import { usePriceListItemsMap } from "@/hooks/use-price-lists";
@@ -91,7 +92,7 @@ function FieldGroup({ label, required, children, hint }: { label: string; requir
   );
 }
 
-export function InvoiceForm({ prefillQuoteId, prefillCloneId, prefillMobile, prefillLeadId, existing }: { prefillQuoteId?: string; prefillCloneId?: string; prefillMobile?: string; prefillLeadId?: string; existing?: SalesInvoice }) {
+export function InvoiceForm({ prefillQuoteId, prefillCloneId, prefillMobile, prefillLeadId, prefillOrderId, existing }: { prefillQuoteId?: string; prefillCloneId?: string; prefillMobile?: string; prefillLeadId?: string; prefillOrderId?: string; existing?: SalesInvoice }) {
   const router = useRouter();
   const { data: user } = useCurrentUser();
   const { data: products } = useProducts();
@@ -100,6 +101,7 @@ export function InvoiceForm({ prefillQuoteId, prefillCloneId, prefillMobile, pre
   const { data: prefillQuote } = useSalesQuotation(prefillQuoteId || "");
   const { data: prefillClone } = useSalesInvoice(prefillCloneId || "");
   const { data: prefillCustomer } = useCustomerByMobile(prefillMobile || "");
+  const { data: prefillOrder } = useOrder(prefillOrderId || "");
   const { data: defaultTerms } = useAppSetting<string>("invoiceTerms", DEFAULT_INVOICE_TERMS);
   const { data: numbering } = useAppSetting<DocumentNumberingSettings>("documentNumbering", DEFAULT_DOCUMENT_NUMBERING);
   const saveInvoice = useSaveInvoice();
@@ -171,7 +173,7 @@ export function InvoiceForm({ prefillQuoteId, prefillCloneId, prefillMobile, pre
     if (!isEdit && dt && !terms) setTerms(dt);
   });
 
-  useSyncFromSource(prefillQuoteId || prefillCloneId ? null : prefillCustomer, (pc) => {
+  useSyncFromSource(prefillQuoteId || prefillCloneId || prefillOrderId ? null : prefillCustomer, (pc) => {
     if (!pc) return;
     setCustomer(pc);
   });
@@ -236,6 +238,19 @@ export function InvoiceForm({ prefillQuoteId, prefillCloneId, prefillMobile, pre
     setDiscountValue(blankIfZero(clone.discountValue));
     setTerms(clone.terms);
     setNotes(clone.notes);
+  });
+
+  // "Create Invoice" from an order's own page (src/app/(app)/orders/[id]/page.tsx) — one custom
+  // line for the order's remaining balance rather than per-garment lines, since a garment's
+  // free-text `type` (whatever the tailor typed) has no catalog Product to point a real line
+  // item at. See EditableSalesLine.customLabel's comment for why a custom line's cost is always
+  // "unknown", not ₹0 — this invoice's margin reads as "cost unknown" rather than a misleading
+  // 100%, same as any other custom line.
+  useSyncFromSource(prefillOrder, (order) => {
+    if (!order) return;
+    setCustomer(placeholderCustomer(order.name, order.mobile));
+    setSubject(`Stitching order ${order.id}`);
+    setLines([blankCustomLine(`Stitching order ${order.id} — balance due`, String(order.balance))]);
   });
 
   function handleSelectCustomer(c: Customer) {

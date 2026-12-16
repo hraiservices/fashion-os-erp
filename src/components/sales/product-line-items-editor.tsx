@@ -33,6 +33,15 @@ export interface EditableSalesLine {
   description?: string;
   /** Snapshotted from Product.costPrice when the line's product is selected — not user-edited. */
   costPrice?: string;
+  /** Set (even to "") only on a line started via "Add custom line" — distinguishes a
+   *  deliberately-custom, not-yet-named line from an ordinary blank product line (productId
+   *  also "" there, but customLabel is undefined). For a one-off/service charge a catalog
+   *  Product record doesn't make sense for (e.g. invoicing a stitching order's balance): a
+   *  free-text name takes the place of a product pick, in the item column itself — not the
+   *  same as `description` above, which is a secondary note under an actual catalog item's
+   *  name. Cost is never known for these (see salesLinesToItems), so they never contribute to
+   *  the margin estimate. */
+  customLabel?: string;
 }
 
 export function blankSalesLine(): EditableSalesLine {
@@ -45,6 +54,19 @@ export function blankSalesLine(): EditableSalesLine {
     discountPercent: "",
     discountFlat: "",
     costPrice: "",
+  };
+}
+
+export function blankCustomLine(customLabel = "", unitPrice = ""): EditableSalesLine {
+  return {
+    key: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    productId: "",
+    qty: "1",
+    unitPrice,
+    discountType: "percent",
+    discountPercent: "",
+    discountFlat: "",
+    customLabel,
   };
 }
 
@@ -61,20 +83,21 @@ function lineAmount(qty: number, unitPrice: number, discountType: "flat" | "perc
 
 export function salesLinesToItems(lines: EditableSalesLine[], productsById: Map<string, { name: string }>): SalesLineItem[] {
   return lines
-    .filter((l) => l.productId && parseFloat(l.qty) > 0)
+    .filter((l) => (l.productId || l.customLabel?.trim()) && parseFloat(l.qty) > 0)
     .map((l) => {
       const qty = parseFloat(l.qty) || 0;
       const unitPrice = parseFloat(l.unitPrice) || 0;
       const discountType = l.discountType || "percent";
       const discountPercent = parseFloat(l.discountPercent) || 0;
       const discountFlat = parseFloat(l.discountFlat || "0") || 0;
-      const product = productsById.get(l.productId);
+      const product = l.productId ? productsById.get(l.productId) : undefined;
       // Omit the key (not 0) when unknown — an empty/missing costPrice means "we don't know",
-      // which computeInvoiceMargin needs to tell apart from a genuinely free product.
+      // which computeInvoiceMargin needs to tell apart from a genuinely free product. A custom
+      // line's cost is never known (blankCustomLine never sets costPrice), same reasoning.
       const costPrice = l.costPrice !== undefined && l.costPrice !== "" ? parseFloat(l.costPrice) || 0 : undefined;
       return {
         productId: l.productId,
-        productName: product?.name || "Unknown",
+        productName: l.productId ? product?.name || "Unknown" : l.customLabel!.trim(),
         qty,
         unitPrice,
         discountType,
@@ -464,6 +487,10 @@ export function ProductLineItemsEditor({
             const selectedProduct = line.productId ? productById.get(line.productId) : undefined;
             const qtyNum = parseFloat(line.qty) || 0;
             const oversell = !!selectedProduct && qtyNum > selectedProduct.stockQty;
+            // A deliberately-started custom line (see blankCustomLine) — customLabel is set
+            // (even to "") only then, distinguishing it from an ordinary not-yet-picked blank line.
+            const isCustom = !line.productId && line.customLabel !== undefined;
+            const canCloneOrPrice = !!line.productId || isCustom;
             return (
               <div key={line.key} className={cn("space-y-3 rounded-lg border bg-card p-3 2xl:grid 2xl:space-y-0 2xl:rounded-none 2xl:border-0 2xl:border-b 2xl:bg-transparent 2xl:p-0 2xl:last:border-b-0", gridCols)}>
                 {/* Card header (below 2xl): line number, with clone/remove tucked into a menu so the item box can use the full width */}
@@ -481,7 +508,7 @@ export function ProductLineItemsEditor({
                       }
                     />
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => cloneLine(line.key)} disabled={!line.productId}>
+                      <DropdownMenuItem onClick={() => cloneLine(line.key)} disabled={!canCloneOrPrice}>
                         <Copy className="size-4" /> Clone item
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => removeLine(line.key)}>
@@ -495,25 +522,35 @@ export function ProductLineItemsEditor({
                 <div className="flex items-start gap-1 2xl:p-2">
                   {bulkMode && <Checkbox checked={picked.has(line.key)} onChange={() => togglePicked(line.key)} aria-label="Select line" className="-my-1.5 hidden 2xl:inline-flex" />}
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <SearchSelect
-                      className="w-full"
-                      inputClassName="h-10 text-sm"
-                      placeholder="Type to search item…"
-                      value={line.productId}
-                      options={productOptions}
-                      onSelect={(v) => {
-                        const product = (products || []).find((p) => p.id === v);
-                        const price = priceOverrides?.get(v) ?? product?.sellingPrice ?? "";
-                        updateLine(line.key, { productId: v, unitPrice: line.unitPrice || String(price), costPrice: String(product?.costPrice || 0) });
-                      }}
-                      onCreateNew={(query) => {
-                        setAddProductQuery(query);
-                        setAddProductLineKey(line.key);
-                      }}
-                      createLabel="Add new product"
-                      autoFocus={line.key === autoFocusKey}
-                    />
-                    {line.description || descOpen.has(line.key) ? (
+                    {isCustom ? (
+                      <Input
+                        placeholder="Describe this charge…"
+                        aria-label="Custom line description"
+                        className="h-10 w-full text-sm"
+                        value={line.customLabel}
+                        onChange={(e) => updateLine(line.key, { customLabel: e.target.value })}
+                      />
+                    ) : (
+                      <SearchSelect
+                        className="w-full"
+                        inputClassName="h-10 text-sm"
+                        placeholder="Type to search item…"
+                        value={line.productId}
+                        options={productOptions}
+                        onSelect={(v) => {
+                          const product = (products || []).find((p) => p.id === v);
+                          const price = priceOverrides?.get(v) ?? product?.sellingPrice ?? "";
+                          updateLine(line.key, { productId: v, unitPrice: line.unitPrice || String(price), costPrice: String(product?.costPrice || 0) });
+                        }}
+                        onCreateNew={(query) => {
+                          setAddProductQuery(query);
+                          setAddProductLineKey(line.key);
+                        }}
+                        createLabel="Add new product"
+                        autoFocus={line.key === autoFocusKey}
+                      />
+                    )}
+                    {!isCustom && (line.description || descOpen.has(line.key) ? (
                       <Textarea
                         rows={1}
                         placeholder="Add a description to your item"
@@ -526,7 +563,7 @@ export function ProductLineItemsEditor({
                       <button type="button" className="text-xs font-medium text-primary hover:underline" onClick={() => setDescOpen((s) => new Set(s).add(line.key))}>
                         + Add description
                       </button>
-                    )}
+                    ))}
                   </div>
                 </div>
 
@@ -597,7 +634,7 @@ export function ProductLineItemsEditor({
                   <span className="text-[10px] font-medium text-muted-foreground 2xl:hidden">Amount</span>
                   <div className="text-right">
                     <p className="text-base font-semibold tabular-nums 2xl:text-sm">{inr(amount)}</p>
-                    {showMargin && line.productId && (
+                    {showMargin && canCloneOrPrice && (
                       <p className={cn("text-[11px] tabular-nums", margin === null ? "text-muted-foreground" : "text-emerald-600 dark:text-emerald-400")}>
                         {margin === null ? "cost unknown" : `+${inr(margin)}`}
                       </p>
@@ -607,7 +644,7 @@ export function ProductLineItemsEditor({
 
                 {/* Clone / remove — table view only (cards carry them beside the item) */}
                 <div className={cn("hidden items-start justify-center gap-0.5 2xl:flex", cell)}>
-                  <Button type="button" variant="ghost" size="icon-sm" onClick={() => cloneLine(line.key)} aria-label="Clone item" title="Clone this line" disabled={!line.productId}>
+                  <Button type="button" variant="ghost" size="icon-sm" onClick={() => cloneLine(line.key)} aria-label="Clone item" title="Clone this line" disabled={!canCloneOrPrice}>
                     <Copy className="size-3.5" />
                   </Button>
                   <Button type="button" variant="ghost" size="icon-sm" onClick={() => removeLine(line.key)} aria-label="Remove item">
@@ -627,6 +664,9 @@ export function ProductLineItemsEditor({
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={() => setBulkAddOpen(true)}>
             <Plus className="size-3.5" /> Add Items in Bulk
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => onChange([...lines, blankCustomLine()])}>
+            <Plus className="size-3.5" /> Add custom line
           </Button>
         </div>
         <div className="ml-auto text-right">

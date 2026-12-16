@@ -11,7 +11,8 @@ function NewInvoiceContent() {
   const cloneId = searchParams.get("cloneId") || undefined;
   const mobile = searchParams.get("mobile") || undefined;
   const leadId = searchParams.get("leadId") || undefined;
-  return <InvoiceForm prefillQuoteId={quoteId} prefillCloneId={cloneId} prefillMobile={mobile} prefillLeadId={leadId} />;
+  const orderId = searchParams.get("orderId") || undefined;
+  return <InvoiceForm prefillQuoteId={quoteId} prefillCloneId={cloneId} prefillMobile={mobile} prefillLeadId={leadId} prefillOrderId={orderId} />;
 }
 
 export default function NewInvoicePage() {

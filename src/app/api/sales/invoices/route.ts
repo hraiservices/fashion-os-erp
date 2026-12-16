@@ -194,11 +194,16 @@ export async function POST(request: Request) {
   // every GST figure and the invoice total are built from, so a request that posted
   // `qty: 10, unitPrice: 2000, amount: 100` otherwise stored a ₹100 sale with ₹18 of tax while
   // printing "10 × ₹2,000" and shipping ten units of stock.
-  const itemsWithVerifiedCost: SalesLineItem[] = fd.items.map((i) => ({
-    ...i,
-    costPrice: i.productId ? costById.get(i.productId) ?? 0 : 0,
-    amount: computeLineAmount(i),
-  })) as SalesLineItem[];
+  const itemsWithVerifiedCost: SalesLineItem[] = fd.items.map((i) => {
+    const { costPrice: _ignoredClientCost, ...rest } = i;
+    // Omit the key entirely (not costPrice: undefined/0) for a custom/service line with no
+    // catalog product (see src/components/sales/product-line-items-editor.tsx's
+    // blankCustomLine) — its cost is genuinely unknown, not free. Forcing it to 0 here would
+    // make lineItemMargin()/computeInvoiceMargin() report a misleading 100% margin instead of
+    // "cost unknown", on every custom-line invoice (e.g. a stitching order's balance invoiced
+    // as one custom line from src/app/(app)/orders/[id]/page.tsx's "Create Invoice" button).
+    return { ...rest, amount: computeLineAmount(i), ...(i.productId ? { costPrice: costById.get(i.productId) ?? 0 } : {}) };
+  }) as SalesLineItem[];
 
   const totals = computeInvoiceTotals(
     itemsWithVerifiedCost,

@@ -565,6 +565,18 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               <span className="min-w-0 truncate">{hasMeasurements(order.measurements) ? "Measurements" : "Add measurements"}</span>
             </Button>
           )}
+          {user?.perms.manageSales && order.balance > 0 && (
+            <Button
+              variant="outline"
+              className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm"
+              nativeButton={false}
+              render={<Link href={`/sales/invoices/new?orderId=${id}`} />}
+              aria-label="Create a sales invoice for this order's balance"
+            >
+              <Receipt className="size-4" />
+              <span className="min-w-0 truncate">Create Invoice</span>
+            </Button>
+          )}
           {user?.perms.changeStage && !order.reworkFlag && (
             <Button variant="outline" className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" aria-label="Flag for rework" onClick={() => setReworkDialogOpen(true)}>
               <RotateCcw className="size-4" />

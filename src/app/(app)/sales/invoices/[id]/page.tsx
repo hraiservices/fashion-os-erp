@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { UpiPayButton } from "@/components/payments/upi-pay-dialog";
-import { Wallet, Undo2, Trash2, Pencil, Send, Download, Copy, Link2, Printer, Sparkles } from "lucide-react";
+import { Wallet, Undo2, Trash2, Pencil, Send, Download, Copy, Link2, Printer, Sparkles, MoreVertical } from "lucide-react";
 import { ReceiptDuotoneIcon } from "@/components/icons/duotone-icons";
 import { printThermalReceipt } from "@/lib/thermal-receipt";
 import { useSalesInvoice, useSalesInvoices } from "@/hooks/use-sales-invoices";
@@ -32,7 +32,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { BalanceDue, PaidAmount } from "@/components/ui/money-text";
 import { MobileRecordList, MobileRecordCard, MobileRecordHeader } from "@/components/ui/mobile-record-list";
 import { WhatsAppButton } from "@/components/ui/whatsapp-button";
-import { PrintButton } from "@/components/ui/print-button";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@/components/ui/dropdown-menu";
 import { RaiseSalesCreditDialog } from "@/components/sales/raise-sales-credit-dialog";
 import { BackLink } from "@/components/ui/back-link";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
@@ -47,7 +47,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
 export default function SalesInvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -72,6 +71,9 @@ export default function SalesInvoiceDetailPage({ params }: { params: Promise<{ i
 
   const [creditOpen, setCreditOpen] = useState(false);
   const [pdfView, setPdfView] = useState(false);
+  // Delete used to own an AlertDialogTrigger button sitting directly in the sidebar — moved into
+  // the "More" menu below, so this is now controlled from a DropdownMenuItem instead.
+  const [deleteInvoiceOpen, setDeleteInvoiceOpen] = useState(false);
 
   const canManageSales = !!user?.perms.manageSales;
   const canManagePayments = !!user?.perms.managePayments;
@@ -495,85 +497,108 @@ export default function SalesInvoiceDetailPage({ params }: { params: Promise<{ i
               <Button variant="outline" className="w-full justify-start h-12 text-base sm:h-7 sm:text-[0.8rem]" onClick={handleCopyShareLink}>
                 <Link2 className="size-4" /> Copy share link
               </Button>
-              <PrintButton className="w-full justify-start h-12 text-base sm:h-7 sm:text-[0.8rem]" />
-              <Button
-                variant="outline"
-                className="w-full justify-start h-12 text-base sm:h-7 sm:text-[0.8rem]"
-                onClick={() =>
-                  printThermalReceipt({
-                    shopName: shop?.name || "",
-                    shopPhone: shop?.phone || "",
-                    logoDataUrl: shop?.logoDataUrl,
-                    invoiceNumber: invoice.invoiceNumber,
-                    date: invoice.invoiceDate,
-                    customerName: invoice.customerName,
-                    items: invoice.items,
-                    shippingCharges: invoice.shippingCharges,
-                    total: invoice.total,
-                    paid: invoice.paidTotal,
-                    balance: invoice.balance,
-                    notes: invoice.notes,
-                    paperWidthMm: shop?.receiptPaperWidthMm,
-                  })
-                }
-              >
-                <Printer className="size-4" /> Thermal Receipt
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full justify-start h-12 text-base sm:h-7 sm:text-[0.8rem]"
-                nativeButton={false}
-                render={<a href={`/api/sales/invoices/${invoice.id}/pdf`} target="_blank" rel="noopener noreferrer" />}
-              >
-                <Download className="size-4" /> Download PDF
-              </Button>
-              {canManageSales && invoice.docStatus === "draft" && (
-                <Button
-                  variant="outline"
-                  onClick={handleMarkSent}
-                  disabled={setDocStatus.isPending}
-                  className="w-full justify-start h-12 text-base sm:h-7 sm:text-[0.8rem] border-green-600/30 bg-green-50 text-green-700 hover:bg-green-100 hover:text-green-800 dark:border-green-500/30 dark:bg-green-950/40 dark:text-green-400 dark:hover:bg-green-950/60"
-                >
-                  <Send className="size-4" /> Mark as sent
-                </Button>
-              )}
             </div>
 
-            {canManageSales && (
-              <div className="mt-4 space-y-1.5 border-t pt-4 print:hidden">
-                <p className="px-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Manage</p>
-                <Button variant="outline" className="w-full justify-start h-12 text-base sm:h-7 sm:text-[0.8rem]" nativeButton={false} render={<Link href={`/sales/invoices/${invoice.id}/edit`} />}>
-                  <Pencil className="size-4" /> Edit
-                </Button>
-                <Button variant="outline" className="w-full justify-start h-12 text-base sm:h-7 sm:text-[0.8rem]" nativeButton={false} render={<Link href={`/sales/invoices/new?cloneId=${invoice.id}`} />}>
-                  <Copy className="size-4" /> Clone
-                </Button>
-                <Button variant="outline" className="w-full justify-start h-12 text-base sm:h-7 sm:text-[0.8rem]" onClick={() => setCreditOpen(true)}>
-                  <Undo2 className="size-4" /> Raise credit note
-                </Button>
-              </div>
-            )}
+            {/* Everything else, one menu — this sidebar used to stack Print/Thermal Receipt/
+                Download PDF/Mark as sent/Edit/Clone/Raise credit note/Delete as 8 more full-width
+                buttons below the ones above, same "wall of buttons" shape as the stitching order
+                detail page had. The three document-export actions share a "Print / Export"
+                submenu for the same reason Label/A4/Print/Download PDF did there. */}
+            <div className="mt-4 border-t pt-4 print:hidden">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button variant="outline" className="w-full justify-start h-12 text-base sm:h-7 sm:text-[0.8rem]" aria-label="More actions">
+                      <MoreVertical className="size-4" /> More
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="start">
+                  {canManageSales && invoice.docStatus === "draft" && (
+                    <DropdownMenuItem onClick={handleMarkSent} disabled={setDocStatus.isPending}>
+                      <Send className="size-4" /> Mark as sent
+                    </DropdownMenuItem>
+                  )}
 
-            {canManageSales && (
-              <div className="mt-4 border-t pt-4 print:hidden">
-                <AlertDialog>
-                  <AlertDialogTrigger render={<Button variant="destructive" className="w-full justify-start h-12 text-base sm:h-7 sm:text-[0.8rem]"><Trash2 className="size-4" /> Delete invoice</Button>} />
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete {invoice.invoiceNumber}?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This reverses the stock this invoice deducted from finished goods, and cannot be undone.
-                        {(payments?.length || 0) > 0 && " This invoice has recorded payments — delete those first."}
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-            )}
+                  <DropdownMenuSeparator />
+
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                      <Printer className="size-4" /> Print / Export
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                      <DropdownMenuItem onClick={() => window.print()}>
+                        <Printer className="size-4" /> Print this page
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() =>
+                          printThermalReceipt({
+                            shopName: shop?.name || "",
+                            shopPhone: shop?.phone || "",
+                            logoDataUrl: shop?.logoDataUrl,
+                            invoiceNumber: invoice.invoiceNumber,
+                            date: invoice.invoiceDate,
+                            customerName: invoice.customerName,
+                            items: invoice.items,
+                            shippingCharges: invoice.shippingCharges,
+                            total: invoice.total,
+                            paid: invoice.paidTotal,
+                            balance: invoice.balance,
+                            notes: invoice.notes,
+                            paperWidthMm: shop?.receiptPaperWidthMm,
+                          })
+                        }
+                      >
+                        <Printer className="size-4" /> Thermal Receipt
+                      </DropdownMenuItem>
+                      <DropdownMenuItem nativeButton={false} render={<a href={`/api/sales/invoices/${invoice.id}/pdf`} target="_blank" rel="noopener noreferrer" />}>
+                        <Download className="size-4" /> Download PDF
+                      </DropdownMenuItem>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+
+                  {canManageSales && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem nativeButton={false} render={<Link href={`/sales/invoices/${invoice.id}/edit`} />}>
+                        <Pencil className="size-4" /> Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem nativeButton={false} render={<Link href={`/sales/invoices/new?cloneId=${invoice.id}`} />}>
+                        <Copy className="size-4" /> Clone
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setCreditOpen(true)}>
+                        <Undo2 className="size-4" /> Raise credit note
+                      </DropdownMenuItem>
+                    </>
+                  )}
+
+                  {canManageSales && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem variant="destructive" onClick={() => setDeleteInvoiceOpen(true)}>
+                        <Trash2 className="size-4" /> Delete invoice
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            <AlertDialog open={deleteInvoiceOpen} onOpenChange={setDeleteInvoiceOpen}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete {invoice.invoiceNumber}?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This reverses the stock this invoice deducted from finished goods, and cannot be undone.
+                    {(payments?.length || 0) > 0 && " This invoice has recorded payments — delete those first."}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
       </div>

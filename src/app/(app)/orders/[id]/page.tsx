@@ -5,7 +5,7 @@ import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, ChevronDown, ArrowLeft, Pencil, Trash2, Wallet, ArrowRight, Phone, User, Clock, RotateCcw, Tag as TagIcon, TrendingUp, TrendingDown, Receipt, FileDown, Ban, Ruler } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, ArrowLeft, Pencil, Trash2, Wallet, ArrowRight, Phone, User, Clock, RotateCcw, Tag as TagIcon, TrendingUp, TrendingDown, Receipt, FileDown, Ban, Ruler, MoreVertical, CalendarClock, Printer } from "lucide-react";
 import { useOrder } from "@/hooks/use-order";
 import { MaterialsPanel } from "@/components/orders/materials-panel";
 import { useOrdersLight } from "@/hooks/use-orders-light";
@@ -48,8 +48,7 @@ import { TrialScheduleButton } from "@/components/orders/trial-schedule";
 import { ReadyPhotoShare } from "@/components/orders/ready-photo-share";
 import { ThankYouButton } from "@/components/orders/thank-you-button";
 import { UpiPayButton } from "@/components/payments/upi-pay-dialog";
-import { PrintButton } from "@/components/ui/print-button";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DetailSidebarList } from "@/components/ui/detail-sidebar-list";
 import type { Garment } from "@/lib/types";
@@ -62,7 +61,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { BackLink } from "@/components/ui/back-link";
@@ -115,6 +113,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [reworkDialogOpen, setReworkDialogOpen] = useState(false);
   const [measureDialogOpen, setMeasureDialogOpen] = useState(false);
+  // Cancel/Delete used to each own an AlertDialogTrigger button sitting directly in the action
+  // row — moved into the "More" menu below, so these are now controlled from a DropdownMenuItem
+  // instead (same pattern as confirmAdvanceOpen further down).
+  const [cancelOrderOpen, setCancelOrderOpen] = useState(false);
+  const [deleteOrderOpen, setDeleteOrderOpen] = useState(false);
   const [deletePaymentId, setDeletePaymentId] = useState<string | null>(null);
   // The orders list page confirms every stage change before firing it (see handleAdvance there)
   // — this page's own "Move to" button skipped that dialog entirely and changed the stage
@@ -546,147 +549,162 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           ) : (
             <WhatsAppButton href={waUrl} label="WhatsApp" labelClassName="min-w-0 truncate" className="h-12 min-w-0 flex-1 basis-28 justify-center text-base sm:h-10 sm:text-sm" />
           )}
-          {user?.perms.accessTargets && ["received", "cutting", "stitching", "finishing"].includes(order.status) && (
-            <TrialScheduleButton order={{ id: order.id, name: order.name, mobile: order.mobile }} shopName={shop?.name || ""} className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" />
-          )}
           {order.status === "ready" && (
             <ReadyPhotoShare mobile={order.mobile} balance={order.balance} message={buildWhatsAppMessage({ ...order, trackUrl }, "ready", shop, waTemplates)} className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" />
           )}
           {["delivered", "payment"].includes(order.status) && <ThankYouButton orderId={order.id} name={order.name} mobile={order.mobile} className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" />}
-          {user?.perms.editOrder && (
-            <Button variant="outline" className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" nativeButton={false} render={<Link href={`/orders/${id}/edit`} />} aria-label="Edit order">
-              <Pencil className="size-4" />
-              <span className="min-w-0 truncate">Edit</span>
-            </Button>
-          )}
-          {user?.perms.editOrder && (
-            <Button variant="outline" className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" aria-label="Add or edit measurements" onClick={() => setMeasureDialogOpen(true)}>
-              <Ruler className="size-4" />
-              <span className="min-w-0 truncate">{hasMeasurements(order.measurements) ? "Measurements" : "Add measurements"}</span>
-            </Button>
-          )}
-          {user?.perms.manageSales && order.balance > 0 && (
-            <Button
-              variant="outline"
-              className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm"
-              nativeButton={false}
-              render={<Link href={`/sales/invoices/new?orderId=${id}`} />}
-              aria-label="Create a sales invoice for this order's balance"
-            >
-              <Receipt className="size-4" />
-              <span className="min-w-0 truncate">Create Invoice</span>
-            </Button>
-          )}
-          {user?.perms.changeStage && !order.reworkFlag && (
-            <Button variant="outline" className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" aria-label="Flag for rework" onClick={() => setReworkDialogOpen(true)}>
-              <RotateCcw className="size-4" />
-              <span className="min-w-0 truncate">Rework</span>
-            </Button>
-          )}
+
+          {/* Everything else, one menu — this page used to lay out 10+ separate buttons here
+              (Book trial, Edit, Measurements, Create Invoice, Rework, Label, A4, Print, Download
+              PDF, Cancel order, Delete), which ate the entire fold on every screen size this page
+              renders at: below `lg` the whole page is a single column, and at `lg`+ this column
+              is still only 4 of 12 (~1/3 of a desktop window) — so the wall of buttons was never
+              actually a "mobile" problem, just a "narrow column" one that exists everywhere. Only
+              the handful of actions used on nearly every order (stage/payment/remind) stay as
+              their own buttons; everything situational or rare lives in here instead. */}
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" aria-label="Print tailor sheet (label)">
-                  <TagIcon className="size-4" />
-                  <span className="min-w-0 truncate">Label</span>
+                <Button variant="outline" className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" aria-label="More actions">
+                  <MoreVertical className="size-4" />
+                  <span className="min-w-0 truncate">More</span>
                 </Button>
               }
             />
             <DropdownMenuContent align="start">
-              <DropdownMenuItem onClick={() => printTailorSheetLabel(order, shop, measureFields || [], 58, rates)}>58mm roll</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => printTailorSheetLabel(order, shop, measureFields || [], 80, rates)}>80mm roll</DropdownMenuItem>
+              {user?.perms.accessTargets && ["received", "cutting", "stitching", "finishing"].includes(order.status) && (
+                <TrialScheduleButton
+                  order={{ id: order.id, name: order.name, mobile: order.mobile }}
+                  shopName={shop?.name || ""}
+                  renderTrigger={(onClick) => (
+                    <DropdownMenuItem onClick={onClick}>
+                      <CalendarClock className="size-4" /> Book trial
+                    </DropdownMenuItem>
+                  )}
+                />
+              )}
+              {user?.perms.editOrder && (
+                <DropdownMenuItem nativeButton={false} render={<Link href={`/orders/${id}/edit`} />}>
+                  <Pencil className="size-4" /> Edit order
+                </DropdownMenuItem>
+              )}
+              {user?.perms.editOrder && (
+                <DropdownMenuItem onClick={() => setMeasureDialogOpen(true)}>
+                  <Ruler className="size-4" /> {hasMeasurements(order.measurements) ? "Measurements" : "Add measurements"}
+                </DropdownMenuItem>
+              )}
+              {user?.perms.manageSales && order.balance > 0 && (
+                <DropdownMenuItem nativeButton={false} render={<Link href={`/sales/invoices/new?orderId=${id}`} />}>
+                  <Receipt className="size-4" /> Create Invoice
+                </DropdownMenuItem>
+              )}
+              {user?.perms.changeStage && !order.reworkFlag && (
+                <DropdownMenuItem onClick={() => setReworkDialogOpen(true)}>
+                  <RotateCcw className="size-4" /> Flag for rework
+                </DropdownMenuItem>
+              )}
+
+              <DropdownMenuSeparator />
+
+              {/* The four separate document actions (Label/A4/Print/Download) all answer the
+                  same question — "get something printable out of this order" — so they share
+                  one submenu instead of four flat items. */}
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Printer className="size-4" /> Print / Export
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuItem onClick={() => printTailorSheetLabel(order, shop, measureFields || [], 58, rates)}>
+                    <TagIcon className="size-4" /> Label (58mm roll)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => printTailorSheetLabel(order, shop, measureFields || [], 80, rates)}>
+                    <TagIcon className="size-4" /> Label (80mm roll)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => printTailorSheetA4(order, shop, measureFields || [], rates)}>
+                    <TagIcon className="size-4" /> Tailor sheet (A4)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => window.print()}>
+                    <Printer className="size-4" /> Print this page
+                  </DropdownMenuItem>
+                  <DropdownMenuItem nativeButton={false} render={<a href={`/api/orders/${id}/pdf`} target="_blank" rel="noopener noreferrer" />}>
+                    <FileDown className="size-4" /> Download PDF
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+
+              {user?.perms.deleteOrder && !order.cancelledAt && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setCancelOrderOpen(true)}>
+                    <Ban className="size-4" /> Cancel order
+                  </DropdownMenuItem>
+                </>
+              )}
+              {user?.perms.deleteOrder && (
+                <DropdownMenuItem variant="destructive" onClick={() => setDeleteOrderOpen(true)}>
+                  <Trash2 className="size-4" /> Delete order
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button variant="outline" className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" aria-label="Print tailor sheet (A4)" onClick={() => printTailorSheetA4(order, shop, measureFields || [], rates)}>
-            <TagIcon className="size-4" />
-            <span className="min-w-0 truncate">A4</span>
-          </Button>
-          <PrintButton labelClassName="min-w-0 truncate" className="h-12 min-w-0 flex-1 basis-28 justify-center text-base sm:h-10 sm:text-sm" />
-          <Button
-            variant="outline"
-            className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm"
-            aria-label="Download order receipt PDF"
-            nativeButton={false}
-            render={<a href={`/api/orders/${id}/pdf`} target="_blank" rel="noopener noreferrer" />}
-          >
-            <FileDown className="size-4" />
-            <span className="min-w-0 truncate">Download PDF</span>
-          </Button>
-          {user?.perms.deleteOrder && !order.cancelledAt && (
-            <AlertDialog>
-              <AlertDialogTrigger
-                render={
-                  <Button variant="outline" className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" aria-label="Cancel order">
-                    <Ban className="size-4" />
-                    <span className="min-w-0 truncate">Cancel order</span>
-                  </Button>
-                }
-              />
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {order.id} stops counting as revenue and leaves the work board, but the record and its history are kept. Use this instead of
-                    Delete so the order stays auditable.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <div className="px-1">
-                  <Input
-                    value={cancelReason}
-                    onChange={(e) => setCancelReason(e.target.value)}
-                    placeholder="Why is it being cancelled?"
-                    aria-label="Cancellation reason"
-                    className="h-10"
-                  />
-                </div>
-                <AlertDialogFooter>
-                  <AlertDialogCancel disabled={cancelOrder.isPending}>Keep it</AlertDialogCancel>
-                  <AlertDialogAction
-                    disabled={cancelOrder.isPending || !cancelReason.trim()}
-                    onClick={async () => {
-                      try {
-                        await cancelOrder.mutateAsync({ id, reason: cancelReason.trim() });
-                        toast.success("Order cancelled");
-                        setCancelReason("");
-                      } catch (e) {
-                        toast.error(e instanceof Error ? e.message : "Failed to cancel order");
-                      }
-                    }}
-                  >
-                    {cancelOrder.isPending ? "Cancelling…" : "Cancel order"}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
-          {user?.perms.deleteOrder && (
-            <AlertDialog>
-              <AlertDialogTrigger
-                render={
-                  <Button variant="destructive" className="h-12 min-w-0 flex-1 basis-28 text-base sm:h-10 sm:text-sm" aria-label="Delete order">
-                    <Trash2 className="size-4" />
-                    <span className="min-w-0 truncate">Delete</span>
-                  </Button>
-                }
-              />
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete this order?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {order.id} for {order.name} will be permanently removed. This cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel disabled={deleteOrder.isPending}>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={doDelete} disabled={deleteOrder.isPending}>
-                    {deleteOrder.isPending ? "Deleting…" : "Delete"}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
         </div>
       </div>
+
+      <AlertDialog open={cancelOrderOpen} onOpenChange={setCancelOrderOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {order.id} stops counting as revenue and leaves the work board, but the record and its history are kept. Use this instead of
+              Delete so the order stays auditable.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="px-1">
+            <Input
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="Why is it being cancelled?"
+              aria-label="Cancellation reason"
+              className="h-10"
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancelOrder.isPending}>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={cancelOrder.isPending || !cancelReason.trim()}
+              onClick={async () => {
+                try {
+                  await cancelOrder.mutateAsync({ id, reason: cancelReason.trim() });
+                  toast.success("Order cancelled");
+                  setCancelReason("");
+                  setCancelOrderOpen(false);
+                } catch (e) {
+                  toast.error(e instanceof Error ? e.message : "Failed to cancel order");
+                }
+              }}
+            >
+              {cancelOrder.isPending ? "Cancelling…" : "Cancel order"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={deleteOrderOpen} onOpenChange={setDeleteOrderOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this order?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {order.id} for {order.name} will be permanently removed. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteOrder.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={doDelete} disabled={deleteOrder.isPending}>
+              {deleteOrder.isPending ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       </div>
 
       <div className="space-y-4 lg:col-span-8">

@@ -15,7 +15,21 @@ import { addDaysIso } from "@/lib/work-tasks";
 const label = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 
 /** Book a fitting trial for an order: it becomes a task for the day (with a reminder) and a WhatsApp confirmation for the customer. */
-export function TrialScheduleButton({ order, shopName, className }: { order: { id: string; name: string; mobile: string }; shopName: string; className?: string }) {
+export function TrialScheduleButton({
+  order,
+  shopName,
+  className,
+  renderTrigger,
+}: {
+  order: { id: string; name: string; mobile: string };
+  shopName: string;
+  className?: string;
+  /** Swap the default standalone Button for e.g. a DropdownMenuItem when this lives inside a
+   *  "More actions" menu — the dialog itself (and all its booking logic) stays exactly the same
+   *  either way, only what opens it changes. Receives the same open-the-dialog callback the
+   *  default Button's onClick would have called. */
+  renderTrigger?: (onClick: () => void) => React.ReactNode;
+}) {
   const create = useCreateTask();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(() => addDaysIso(istDateString(), 1));
@@ -45,9 +59,13 @@ export function TrialScheduleButton({ order, shopName, className }: { order: { i
 
   return (
     <>
-      <Button type="button" variant="outline" className={className} onClick={() => setOpen(true)}>
-        <CalendarClock className="size-4 shrink-0" /> <span className="min-w-0 truncate">Book trial</span>
-      </Button>
+      {renderTrigger ? (
+        renderTrigger(() => setOpen(true))
+      ) : (
+        <Button type="button" variant="outline" className={className} onClick={() => setOpen(true)}>
+          <CalendarClock className="size-4 shrink-0" /> <span className="min-w-0 truncate">Book trial</span>
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>

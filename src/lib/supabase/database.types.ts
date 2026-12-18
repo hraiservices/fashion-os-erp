@@ -1245,6 +1245,10 @@ export interface Database {
           notes: string;
           created_by: string | null;
           created_at: string;
+          // add_credit_note_cash_refund.sql — not yet regenerated from a live schema (migrations
+          // here are applied by hand), hand-added to match the added columns.
+          refund_method: string;
+          pos_session_id: string | null;
         };
         Insert: Partial<Database["public"]["Tables"]["sales_credit_notes"]["Row"]> & {
           credit_number: string;
@@ -2034,6 +2038,9 @@ export interface Database {
           p_reason: string;
           p_notes: string | null;
           p_created_by: string | null;
+          // add_credit_note_cash_refund.sql — not yet regenerated from a live schema, hand-added.
+          p_refund_method?: string;
+          p_pos_session_id?: string | null;
         };
         Returns: string;
       };

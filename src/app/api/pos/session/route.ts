@@ -66,7 +66,8 @@ export async function POST(request: Request) {
   if (session.status !== "open") return NextResponse.json({ error: "That register session is already closed." }, { status: 409 });
 
   // Authoritative expected cash: the opening float plus every Cash payment taken on this
-  // session. Never the browser's arithmetic — that is the number the variance is measured from.
+  // session, minus every cash refund handed back against this session. Never the browser's
+  // arithmetic — that is the number the variance is measured from.
   const { data: cashRows, error: cashError } = await db
     .from("sales_payments")
     .select("amount")
@@ -74,7 +75,16 @@ export async function POST(request: Request) {
     .eq("method", "Cash");
   if (cashError) return NextResponse.json({ error: cashError.message }, { status: 500 });
   const cashTaken = (cashRows || []).reduce((sum, r) => sum + (r.amount || 0), 0);
-  const expectedCash = Math.round((session.opening_cash + cashTaken) * 100) / 100;
+
+  const { data: cashRefundRows, error: refundError } = await db
+    .from("sales_credit_notes")
+    .select("total")
+    .eq("pos_session_id", sessionId)
+    .eq("refund_method", "cash");
+  if (refundError) return NextResponse.json({ error: refundError.message }, { status: 500 });
+  const cashRefunded = (cashRefundRows || []).reduce((sum, r) => sum + (r.total || 0), 0);
+
+  const expectedCash = Math.round((session.opening_cash + cashTaken - cashRefunded) * 100) / 100;
 
   const { error } = await db
     .from("pos_sessions")

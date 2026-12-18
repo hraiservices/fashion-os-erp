@@ -229,6 +229,10 @@ interface RaiseSalesCreditInput {
   reason: string;
   notes: string;
   userEmail?: string;
+  /** "cash" only when handed back at the register instead of as store credit — requires
+   *  posSessionId so the register's close-out reconciliation accounts for it. */
+  refundMethod?: "store_credit" | "cash";
+  posSessionId?: string;
 }
 
 /**

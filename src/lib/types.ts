@@ -1089,6 +1089,9 @@ export interface SalesCreditNote {
   reason: string;
   notes: string;
   createdAt: string;
+  /** "cash" only when handed back at the register instead of as store credit. */
+  refundMethod: "store_credit" | "cash";
+  posSessionId: string | null;
 }
 
 export function mapSalesCreditNoteRow(r: SalesCreditNoteRow): SalesCreditNote {
@@ -1103,6 +1106,8 @@ export function mapSalesCreditNoteRow(r: SalesCreditNoteRow): SalesCreditNote {
     reason: r.reason || "",
     notes: r.notes || "",
     createdAt: r.created_at,
+    refundMethod: (r.refund_method as "store_credit" | "cash") || "store_credit",
+    posSessionId: r.pos_session_id,
   };
 }
 

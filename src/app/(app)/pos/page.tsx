@@ -285,12 +285,15 @@ interface ReturnableInvoice {
   items: SalesLineItem[];
 }
 
-function ReturnDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+function ReturnDialog({ open, onOpenChange, sessionId }: { open: boolean; onOpenChange: (v: boolean) => void; sessionId: string }) {
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [looking, setLooking] = useState(false);
   const [invoice, setInvoice] = useState<ReturnableInvoice | null>(null);
   const [returnQtys, setReturnQtys] = useState<Record<number, number>>({});
   const [reason, setReason] = useState("");
+  // Most returns are exchanges or store credit — cash is the exception, so it starts unselected
+  // rather than defaulting to "take cash out of the drawer" for every return.
+  const [refundMethod, setRefundMethod] = useState<"store_credit" | "cash">("store_credit");
   const raiseCredit = useRaiseSalesCreditNote();
 
   function reset() {
@@ -298,6 +301,7 @@ function ReturnDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
     setInvoice(null);
     setReturnQtys({});
     setReason("");
+    setRefundMethod("store_credit");
   }
 
   async function lookupInvoice() {
@@ -349,9 +353,11 @@ function ReturnDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
         items: returnItems,
         reason: reason.trim() || "POS return",
         notes: "",
+        refundMethod,
+        posSessionId: refundMethod === "cash" ? sessionId : undefined,
       });
       hapticSuccess();
-      toast.success(`Credit note issued · ${inr(refundTotal)}`);
+      toast.success(refundMethod === "cash" ? `Cash refund issued · ${inr(refundTotal)}` : `Credit note issued · ${inr(refundTotal)}`);
       onOpenChange(false);
       reset();
     } catch (e) {
@@ -406,11 +412,29 @@ function ReturnDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
               </div>
               <Textarea placeholder="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />
               <div className="flex items-center justify-between rounded-lg bg-muted/50 p-3">
-                <span className="text-sm font-medium">Refund as credit note</span>
+                <span className="text-sm font-medium">{refundMethod === "cash" ? "Cash refund" : "Refund as credit note"}</span>
                 <span className="text-lg font-bold tabular-nums text-primary">{inr(refundTotal)}</span>
               </div>
+              <div className="flex rounded-lg border p-1">
+                <button
+                  type="button"
+                  onClick={() => setRefundMethod("store_credit")}
+                  className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${refundMethod === "store_credit" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  Store credit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRefundMethod("cash")}
+                  className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${refundMethod === "cash" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  Cash from drawer
+                </button>
+              </div>
               <p className="text-xs text-muted-foreground">
-                For an exchange, issue the return here, then ring up the new items as a normal sale — the credit note is the customer&apos;s refund value to apply against it.
+                {refundMethod === "cash"
+                  ? "This counts as cash leaving the register — today's close-out will expect that much less in the drawer."
+                  : "For an exchange, issue the return here, then ring up the new items as a normal sale — the credit note is the customer\u2019s refund value to apply against it."}
               </p>
             </>
           )}
@@ -418,7 +442,7 @@ function ReturnDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button onClick={submitReturn} disabled={!invoice || raiseCredit.isPending || returnItems.length === 0}>
-            {raiseCredit.isPending ? "Issuing…" : "Issue Credit Note"}
+            {raiseCredit.isPending ? "Issuing…" : refundMethod === "cash" ? "Issue Cash Refund" : "Issue Credit Note"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1326,7 +1350,7 @@ function PosScreen({ sessionId, openingCash }: { sessionId: string; openingCash:
       <CloseRegisterDialog open={closeOpen} onOpenChange={setCloseOpen} sessionId={sessionId} openingCash={openingCash} />
       <BarcodeScannerModal open={scannerOpen} onOpenChange={setScannerOpen} onDetected={lookupAndAdd} />
       <HeldSalesDialog open={heldOpen} onOpenChange={setHeldOpen} heldSales={heldSales} onResume={resumeHeldSale} onDiscard={discardHeldSale} />
-      <ReturnDialog open={returnOpen} onOpenChange={setReturnOpen} />
+      <ReturnDialog open={returnOpen} onOpenChange={setReturnOpen} sessionId={sessionId} />
       <QuickAddDialog
         open={quickAddOpen}
         onOpenChange={setQuickAddOpen}

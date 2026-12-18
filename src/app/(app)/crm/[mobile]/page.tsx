@@ -322,7 +322,10 @@ function CustomerProfileView({ params }: { params: Promise<{ mobile: string }> }
               <DropdownMenuItem render={<Link href={`/sales/invoices/new?mobile=${cust.mobile}`} />}>
                 <Receipt className="size-4" /> Invoice
               </DropdownMenuItem>
-              {user?.perms.managePayments && combinedDue > 0 && (
+              {/* Not duplicated here when there's a due balance — "Record Payment" already shows
+                  as its own standalone button in that case (right below), so this would be a
+                  second, redundant path to the exact same /payments/new link. */}
+              {user?.perms.managePayments && combinedDue <= 0 && (
                 <DropdownMenuItem render={<Link href={`/payments/new?customer=${encodeURIComponent(cust.mobile)}`} />}>
                   <Wallet className="size-4" /> Payment
                 </DropdownMenuItem>

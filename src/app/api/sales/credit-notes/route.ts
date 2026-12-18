@@ -22,6 +22,11 @@ const bodySchema = z.object({
   items: z.array(lineItemSchema).min(1),
   reason: z.string(),
   notes: z.string().default(""),
+  // "cash" only when this return was handled at the register and the customer was handed back
+  // physical cash instead of store credit — requires posSessionId so the RPC can tie it to a
+  // still-open session, the same session a POS close-register reconciles.
+  refundMethod: z.enum(["store_credit", "cash"]).default("store_credit"),
+  posSessionId: z.string().uuid().optional(),
 });
 
 /**
@@ -54,6 +59,10 @@ export async function POST(request: Request) {
   const total = computeLineItemsTotal(fd.items as SalesLineItem[]);
   if (total <= 0) return NextResponse.json({ error: "Add at least one returned item" }, { status: 400 });
 
+  if (fd.refundMethod === "cash" && !fd.posSessionId) {
+    return NextResponse.json({ error: "A cash refund needs the open register session it's being taken from" }, { status: 400 });
+  }
+
   const { data: creditId, error } = await db.rpc("record_sales_credit_note", {
     p_invoice_id: fd.invoiceId,
     p_invoice_number: fd.invoiceNumber,
@@ -65,6 +74,8 @@ export async function POST(request: Request) {
     p_reason: fd.reason.trim(),
     p_notes: fd.notes.trim(),
     p_created_by: user.email,
+    p_refund_method: fd.refundMethod,
+    p_pos_session_id: fd.posSessionId ?? null,
   });
   if (error) {
     const status = error.message.includes("not found") ? 404 : error.message.includes("exceeds") || error.message.includes("Cannot return") ? 422 : 500;

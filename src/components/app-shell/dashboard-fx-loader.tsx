@@ -9,6 +9,7 @@ const TOGGLE_CLASSES: { key: keyof DashboardFxConfig; className: string }[] = [
   { key: "clockGlow", className: "fx-clock-glow" },
   { key: "auroraBackground", className: "fx-aurora" },
   { key: "entranceStagger", className: "fx-entrance-stagger" },
+  { key: "skeletonShimmer", className: "fx-skeleton-shimmer" },
 ];
 
 /**

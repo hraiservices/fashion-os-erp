@@ -19,6 +19,7 @@ export interface DashboardFxConfig {
   auroraBackground: boolean;
   entranceStagger: boolean;
   confettiMilestone: boolean;
+  skeletonShimmer: boolean;
   cardAccentOverrides: Record<string, string>;
 }
 
@@ -35,6 +36,7 @@ export const DEFAULT_DASHBOARD_FX: DashboardFxConfig = {
   auroraBackground: false,
   entranceStagger: false,
   confettiMilestone: false,
+  skeletonShimmer: false,
   cardAccentOverrides: {},
 };
 

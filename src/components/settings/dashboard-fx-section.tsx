@@ -37,6 +37,7 @@ const TOGGLES: { key: keyof DashboardFxConfig; label: string; hint: string }[] =
   { key: "clockGlow", label: "Clock colon glow", hint: "The dashboard header's digital clock gets a soft pulsing glow on its colons." },
   { key: "auroraBackground", label: "Dark-mode aurora background", hint: "A very subtle, slow-moving color wash behind the whole app — dark mode only." },
   { key: "entranceStagger", label: "Card entrance stagger", hint: "Dashboard cards fade/slide in one after another on page load instead of all at once." },
+  { key: "skeletonShimmer", label: "Skeleton shimmer", hint: "Loading placeholders get a moving highlight sweep instead of a plain pulsing fade." },
 ];
 
 /** Shop-wide "Dashboard effects" settings — every dashboard polish feature from Settings →

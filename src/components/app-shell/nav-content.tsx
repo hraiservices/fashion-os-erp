@@ -307,7 +307,7 @@ function GroupNav({
                             {leaf.newHref && <NewLink href={leaf.newHref} onNavigate={onNavigate} label={leaf.label} />}
                           </div>
                           {pageSections && (
-                            <div className="ml-3 space-y-0.5 border-l pl-2.5">
+                            <div className="ml-3 space-y-0.5 border-l pl-2.5 lg:hidden">
                               {pageSections.map((s) => (
                                 <Link
                                   key={s.id}

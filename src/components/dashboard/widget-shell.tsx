@@ -27,6 +27,7 @@ export function WidgetShell({
   editing,
   dragging,
   dropTarget,
+  fxIndex,
   onDragStart,
   onDragOver,
   onDrop,
@@ -40,6 +41,10 @@ export function WidgetShell({
   children,
 }: {
   colSpan: 1 | 2 | 3 | 4;
+  /** This card's position in the visible grid — only used for the entrance-stagger effect's
+   *  per-card animation-delay (Settings → Personalize → Appearance → Dashboard effects). Has no
+   *  effect unless that setting is on (gated by the .fx-entrance-stagger ancestor class). */
+  fxIndex?: number;
   /** Manually-set pixel height, from the bottom-edge drag handle below, overriding the grid's
    *  default row-stretch (every card in a row matches the tallest one). Undefined = the normal
    *  stretched height. Set only when someone has explicitly dragged this one card taller/shorter
@@ -191,14 +196,14 @@ export function WidgetShell({
     <div
       ref={containerRef}
       className={cn(
-        "relative col-span-1",
+        "relative col-span-1 fx-entrance-item",
         COL_SPAN_CLASS[colSpan],
         editing && "rounded-xl outline-dashed outline-2 outline-transparent transition-all hover:outline-primary/40",
         dragging && "opacity-40",
         dropTarget && "outline-primary/60",
         heightPx ? "overflow-y-auto" : undefined
       )}
-      style={heightPx ? { height: heightPx } : undefined}
+      style={{ ...(heightPx ? { height: heightPx } : undefined), "--fx-entrance-index": fxIndex ?? 0 } as React.CSSProperties}
       draggable={gripActive}
       onDragStart={handleDragStart}
       onDragOver={onDragOver}

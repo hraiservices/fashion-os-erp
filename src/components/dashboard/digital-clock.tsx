@@ -76,11 +76,11 @@ export function DigitalClock() {
       {cfg.showClock && (
         <div className="flex items-baseline gap-0.5 tabular-nums" aria-label={`${h}:${m}:${s} ${ampm}`}>
           <span className="text-lg font-semibold text-neutral-900 sm:text-2xl dark:text-neutral-100">{h}</span>
-          <span className="text-lg font-semibold text-muted-foreground sm:text-2xl">:</span>
+          <span data-clock-colon className="text-lg font-semibold text-muted-foreground sm:text-2xl">:</span>
           <span className="text-lg font-semibold text-green-700 sm:text-2xl dark:text-green-400">{m}</span>
           {/* Seconds dropped below sm — mostly noise on a small header and the biggest single
            *  contributor to this row's width on a phone. */}
-          <span className="hidden text-2xl font-semibold text-muted-foreground sm:inline">:</span>
+          <span data-clock-colon className="hidden text-2xl font-semibold text-muted-foreground sm:inline">:</span>
           <span className="hidden text-2xl font-semibold text-orange-600 sm:inline dark:text-orange-400">{s}</span>
           <span className="ml-1 text-xs font-medium text-muted-foreground">{ampm}</span>
         </div>

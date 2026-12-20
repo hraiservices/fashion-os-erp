@@ -22,19 +22,19 @@ export default function Page() {
     <SettingsPage title="WhatsApp" description="Message templates, Cloud API credentials, and every automated WhatsApp send in one place">
       <SettingsGuard allow={({ perms }) => perms.manageWhatsappSettings}>
         <div className="space-y-5">
-          <MobileSection title="Sales WhatsApp templates" defaultOpen>
+          <MobileSection title="Sales WhatsApp templates" id="sales-templates" defaultOpen>
             <WhatsAppSalesSection />
           </MobileSection>
-          <MobileSection title="Stitching order WhatsApp templates">
+          <MobileSection title="Stitching order WhatsApp templates" id="stitching-templates">
             <WhatsAppStitchingSection />
           </MobileSection>
-          <MobileSection title="Product recommendation messages">
+          <MobileSection title="Product recommendation messages" id="recommendations">
             <RecommendationWhatsAppSection />
           </MobileSection>
-          <MobileSection title="Proactive sends">
+          <MobileSection title="Proactive sends" id="proactive-sends">
             <ProactiveWhatsAppSection />
           </MobileSection>
-          <MobileSection title="Send log">
+          <MobileSection title="Send log" id="send-log">
             <WhatsAppSendLogSection />
           </MobileSection>
         </div>

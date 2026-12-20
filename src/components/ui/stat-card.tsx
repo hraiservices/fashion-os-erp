@@ -1,5 +1,10 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { IconComponent } from "@/components/icons/duotone-icons";
+import { useAppSetting } from "@/hooks/use-app-setting";
+import { DEFAULT_DASHBOARD_FX, formatDisplayValue, parseDisplayValue, resolveDashboardFxColor, type DashboardFxConfig } from "@/lib/dashboard-fx";
 import { cn } from "@/lib/utils";
 
 /** Glanceable KPI tile. Tone conveys urgency without relying on colour alone (icon + label carry meaning too). */
@@ -19,7 +24,15 @@ const SPARK_STROKE: Record<StatTone, string> = {
   success: "stroke-emerald-500",
 };
 
-function Sparkline({ values, tone }: { values: number[]; tone: StatTone }) {
+// Milestones a progress percent "crosses" worth celebrating — checked against the previous
+// render's percent so a card that loads already at 90% doesn't fire on mount, only on genuine
+// forward movement through one of these points.
+const CONFETTI_MILESTONES = [50, 75, 90, 100];
+const COUNT_UP_MS = 700;
+const PULSE_MS = 900;
+const CONFETTI_MS = 1100;
+
+function Sparkline({ values, tone, glowDot }: { values: number[]; tone: StatTone; glowDot: boolean }) {
   const max = Math.max(...values);
   const min = Math.min(...values);
   const span = max - min || 1;
@@ -30,8 +43,26 @@ function Sparkline({ values, tone }: { values: number[]; tone: StatTone }) {
   return (
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="mt-2 h-6 w-full overflow-visible" aria-hidden>
       <polyline points={pts.join(" ")} fill="none" strokeWidth="1.5" vectorEffect="non-scaling-stroke" className={SPARK_STROKE[tone]} />
-      <circle cx={last[0]} cy={last[1]} r="2" className={cn("fill-current", SPARK_STROKE[tone].replace("stroke-", "text-"))} />
+      <circle
+        cx={last[0]}
+        cy={last[1]}
+        r="2"
+        className={cn("fill-current", SPARK_STROKE[tone].replace("stroke-", "text-"), glowDot && "fx-spark-dot")}
+      />
     </svg>
+  );
+}
+
+/** A handful of small colored dots that burst outward from the card and fade — a one-shot,
+ *  non-persistent celebration, not an ongoing effect. Pure CSS animation, unmounts itself. */
+function ConfettiBurst() {
+  const dots = [0, 1, 2, 3, 4, 5];
+  return (
+    <span className="pointer-events-none absolute top-2 right-2 z-10" aria-hidden>
+      {dots.map((i) => (
+        <span key={i} className="fx-confetti-dot" style={{ "--fx-confetti-i": i } as React.CSSProperties} />
+      ))}
+    </span>
   );
 }
 
@@ -46,6 +77,7 @@ export function StatCard({
   delta,
   spark,
   onClick,
+  fxKey,
 }: {
   label: string;
   value: string | number;
@@ -63,18 +95,128 @@ export function StatCard({
   spark?: number[];
   /** Makes the whole card a button (e.g. to filter a list below it) instead of a link. */
   onClick?: () => void;
+  /** Identifies this card for the per-card accent color override in Settings → Personalize →
+   *  Appearance → Dashboard effects. Defaults to `label`, which is unique per dashboard. */
+  fxKey?: string;
 }) {
+  const { data: fx } = useAppSetting<DashboardFxConfig>("dashboardFx", DEFAULT_DASHBOARD_FX);
+  const cfg = fx || DEFAULT_DASHBOARD_FX;
+  const accentColor = resolveDashboardFxColor(cfg, fxKey || label);
+
   const t = TONE[tone];
   const pct = progress ? Math.min(100, Math.max(0, progress.percent)) : 0;
+
+  // Count-up: tween the displayed value's digits from their previous value to the new one
+  // whenever `value` changes, instead of just swapping the text. Falls back to the plain
+  // value untouched when disabled or the value isn't actually numeric (e.g. "—").
+  const [displayValue, setDisplayValue] = useState(value);
+  const prevParsedRef = useRef(parseDisplayValue(value));
+  const rafRef = useRef<number | null>(null);
+  useEffect(() => {
+    const prev = prevParsedRef.current;
+    const next = parseDisplayValue(value);
+    prevParsedRef.current = next;
+    if (!cfg.countUp || !prev || !next || prev.number === next.number) {
+      setDisplayValue(value);
+      return;
+    }
+    const start = performance.now();
+    const fromNum = prev.number;
+    const toNum = next.number;
+    const prefix = next.prefix;
+    const suffix = next.suffix;
+    function tick(now: number) {
+      const t = Math.min(1, (now - start) / COUNT_UP_MS);
+      const eased = 1 - (1 - t) * (1 - t);
+      setDisplayValue(formatDisplayValue(prefix, fromNum + (toNum - fromNum) * eased, suffix));
+      if (t < 1) rafRef.current = requestAnimationFrame(tick);
+    }
+    rafRef.current = requestAnimationFrame(tick);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only `value` should retrigger the tween; cfg.countUp is read fresh each run
+  }, [value]);
+
+  // Pulse-on-change: a brief ring around the icon badge whenever the underlying value actually
+  // moves since the last render — skipped on first mount (nothing "changed" yet, it just loaded).
+  const [pulsing, setPulsing] = useState(false);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
+    if (!cfg.pulseOnChange) return;
+    const raf = requestAnimationFrame(() => setPulsing(true));
+    const id = setTimeout(() => setPulsing(false), PULSE_MS);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only `value` should retrigger the pulse
+  }, [value]);
+
+  // Progress-fill animation: paint the bar at 0% for one frame, then transition it up to its
+  // real percent — plain two-phase mount instead of a CSS @keyframes, since the target width
+  // isn't known until render (it's a prop, not a fixed value).
+  const [fillPct, setFillPct] = useState(cfg.progressFillAnim ? 0 : pct);
+  useEffect(() => {
+    if (!cfg.progressFillAnim) {
+      const raf = requestAnimationFrame(() => setFillPct(pct));
+      return () => cancelAnimationFrame(raf);
+    }
+    const zeroRaf = requestAnimationFrame(() => setFillPct(0));
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setFillPct(pct)));
+    return () => {
+      cancelAnimationFrame(zeroRaf);
+      cancelAnimationFrame(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only `pct` should retrigger the fill-in
+  }, [pct]);
+
+  // Confetti milestone: a one-shot burst the first time progress crosses one of
+  // CONFETTI_MILESTONES going forward, or the underlying value reaches exactly zero from above
+  // (a due fully cleared) — never on first mount, so loading a card already at 100% is silent.
+  const [confetti, setConfetti] = useState(false);
+  const prevPctRef = useRef(pct);
+  const prevValueNumRef = useRef(parseDisplayValue(value)?.number);
+  useEffect(() => {
+    const prevPct = prevPctRef.current;
+    prevPctRef.current = pct;
+    const prevNum = prevValueNumRef.current;
+    const nextNum = parseDisplayValue(value)?.number;
+    prevValueNumRef.current = nextNum;
+    if (!cfg.confettiMilestone || !mountedRef.current) return;
+    const crossedMilestone = progress && CONFETTI_MILESTONES.some((m) => prevPct < m && pct >= m);
+    const clearedToZero = prevNum !== undefined && prevNum > 0 && nextNum === 0;
+    if (crossedMilestone || clearedToZero) {
+      setConfetti(true);
+      const id = setTimeout(() => setConfetti(false), CONFETTI_MS);
+      return () => clearTimeout(id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only `value`/`pct` should retrigger this check
+  }, [value, pct]);
+
+  const fxStyle = { "--card-fx-color": accentColor } as React.CSSProperties;
+
   const body = (
     <>
+      {confetti && <ConfettiBurst />}
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg", t.icon)}>
-          <Icon className="size-4" />
+        <span
+          className={cn(
+            "relative flex size-7 shrink-0 items-center justify-center rounded-lg",
+            t.icon,
+            cfg.gradientIconBg && "fx-icon-gradient",
+            pulsing && "fx-icon-pulse"
+          )}
+        >
+          <Icon className="relative z-10 size-4" />
         </span>
       </div>
-      <p className={cn("mt-2 truncate text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl", t.value)}>{value}</p>
+      <p className={cn("mt-2 truncate text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl", t.value)}>{displayValue}</p>
       {hint && <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p>}
       {delta && (
         <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -97,12 +239,12 @@ export function StatCard({
           )}
         </p>
       )}
-      {spark && spark.length >= 2 && <Sparkline values={spark} tone={tone} />}
+      {spark && spark.length >= 2 && <Sparkline values={spark} tone={tone} glowDot={cfg.sparklineGlowDot} />}
       {progress && (
         <div className="mt-4">
           <div className="mb-2 h-2 overflow-hidden rounded-full bg-muted">
             <div className="flex h-full">
-              <div className="h-full rounded-l-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
+              <div className="h-full rounded-l-full bg-emerald-500 transition-all duration-700 ease-out" style={{ width: `${fillPct}%` }} />
               <div className="h-full flex-1 rounded-r-full bg-red-500" />
             </div>
           </div>
@@ -120,22 +262,31 @@ export function StatCard({
 
   const className = cn(
     "rounded-xl border bg-card p-4 transition-colors",
-    href && "hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    href && "hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+    cfg.hoverTilt && "fx-hover-tilt-card"
   );
 
   if (onClick && !href) {
     return (
-      <button type="button" data-stat-card onClick={onClick} className={cn(className, "block w-full text-left hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none")}>
+      <button
+        type="button"
+        data-stat-card
+        style={fxStyle}
+        onClick={onClick}
+        className={cn(className, "block w-full text-left hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none")}
+      >
         {body}
       </button>
     );
   }
 
   return href ? (
-    <Link href={href} data-stat-card className={cn(className, "block")}>
+    <Link href={href} data-stat-card style={fxStyle} className={cn(className, "block")}>
       {body}
     </Link>
   ) : (
-    <div data-stat-card className={className}>{body}</div>
+    <div data-stat-card style={fxStyle} className={className}>
+      {body}
+    </div>
   );
 }

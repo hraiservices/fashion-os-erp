@@ -121,7 +121,7 @@ export function DashboardGrid({
        *  grid's own layout, at any breakpoint), and on sm+ at any time. Hidden on mobile outside
        *  editing, where the horizontal carousel below takes over instead. */}
       <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-4", !editing && "hidden sm:grid")} data-dashboard-grid>
-        {visible.map((w) => {
+        {visible.map((w, idx) => {
           const isResizing = resizeLive?.id === w.id;
           const colSpan = isResizing ? resizeLive.colSpan : getEffectiveCols(w);
           const isHeightResizing = heightResizeLive?.id === w.id;
@@ -134,6 +134,7 @@ export function DashboardGrid({
               colSpan={colSpan}
               heightPx={heightPx}
               href={href}
+              fxIndex={idx}
               editing={editing}
               dragging={draggingId === w.id}
               dropTarget={dropTargetId === w.id}
@@ -178,10 +179,10 @@ export function DashboardGrid({
       {!editing && (
         <div className="sm:hidden">
           <div className="flex flex-col gap-4">
-            {mobileVisible.map((w) => {
+            {mobileVisible.map((w, idx) => {
               const href = w.kind === "builtin" ? BUILTIN_WIDGET_BY_KEY.get(w.builtinKey || "")?.href : undefined;
               return (
-                <WidgetShell key={w.id} colSpan={1} href={href} editing={false}>
+                <WidgetShell key={w.id} colSpan={1} href={href} fxIndex={idx} editing={false}>
                   {renderContent(w)}
                 </WidgetShell>
               );

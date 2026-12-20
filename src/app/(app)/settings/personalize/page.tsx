@@ -17,6 +17,7 @@ import { DensitySection } from "@/components/settings/density-section";
 import { DashboardHeaderSection } from "@/components/settings/dashboard-header-section";
 import { CardHeaderBgSection } from "@/components/settings/card-header-bg-section";
 import { CardGlowSection } from "@/components/settings/card-glow-section";
+import { DashboardFxSection } from "@/components/settings/dashboard-fx-section";
 import { DocumentNumberingSection } from "@/components/settings/document-numbering-section";
 import { MobileSection } from "@/components/settings/mobile-section";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -72,6 +73,7 @@ export default function Page() {
               <DashboardHeaderSection />
               <CardHeaderBgSection />
               <CardGlowSection />
+              <DashboardFxSection />
             </MobileSection>
 
             <MobileSection title="Document Numbering">

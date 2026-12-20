@@ -24,6 +24,7 @@ export function Sidebar() {
     // vertical overflow via its own `overflow-y-auto` wrapper, and collapsed-group flyouts are
     // portaled (see nav-content.tsx), so nothing relies on this aside clipping its contents.
     <aside
+      data-sidebar-root
       className={cn(
         "sticky top-0 hidden h-screen h-dvh shrink-0 flex-col overflow-visible border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 lg:flex",
         collapsed ? "w-16" : "w-64"

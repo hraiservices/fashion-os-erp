@@ -9,6 +9,7 @@ import { FontLoader } from "@/components/app-shell/font-loader";
 import { ColorThemeLoader } from "@/components/app-shell/color-theme-loader";
 import { DefaultThemeLoader } from "@/components/app-shell/default-theme-loader";
 import { CardGlowLoader } from "@/components/app-shell/card-glow-loader";
+import { DashboardFxLoader } from "@/components/app-shell/dashboard-fx-loader";
 import { ThemeColorSync } from "@/components/app-shell/theme-color-sync";
 import { KeyboardAvoidance } from "@/components/app-shell/keyboard-avoidance";
 import { NativeBackButton } from "@/components/app-shell/native-back-button";
@@ -71,6 +72,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <ColorThemeLoader />
           <DefaultThemeLoader />
           <CardGlowLoader />
+          <DashboardFxLoader />
           <ThemeColorSync />
           <KeyboardAvoidance />
           <NativeBackButton />

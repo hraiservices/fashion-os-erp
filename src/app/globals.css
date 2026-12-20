@@ -1044,3 +1044,258 @@
   animation: card-glow-spin 3.5s linear infinite;
   pointer-events: none;
 }
+
+/* Dashboard effects (Settings → Personalize → Appearance → Dashboard effects, see
+ * dashboard-fx.ts / dashboard-fx-loader.tsx / stat-card.tsx). Every rule below is gated behind
+ * its own .fx-* ancestor class or a per-card modifier class, all off until explicitly enabled —
+ * none of this changes anything by default. */
+
+/* Hover tilt/lift — stat-card.tsx adds .fx-hover-tilt-card itself only when enabled. */
+.fx-hover-tilt-card {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+.fx-hover-tilt-card:hover {
+  transform: translateY(-3px) scale(1.015);
+  box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.18);
+}
+
+/* Gradient wash behind a stat card's icon badge. */
+.fx-icon-gradient {
+  overflow: hidden;
+}
+.fx-icon-gradient::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 30%, var(--card-fx-color, var(--primary)), transparent 70%);
+  opacity: 0.35;
+}
+
+/* Pulse-on-change ring around a stat card's icon badge — stat-card.tsx adds/removes
+ * .fx-icon-pulse for ~900ms whenever that card's value actually changes. */
+.fx-icon-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid var(--card-fx-color, var(--primary));
+  animation: fx-icon-pulse-ring 0.9s ease-out;
+}
+@keyframes fx-icon-pulse-ring {
+  from {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+/* Sparkline glow dot — stat-card.tsx's Sparkline adds .fx-spark-dot to the trailing point only
+ * when enabled. */
+.fx-spark-dot {
+  animation: fx-spark-pulse 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 2px currentColor);
+}
+@keyframes fx-spark-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Confetti milestone burst — stat-card.tsx mounts 6 .fx-confetti-dot spans for ~1.1s the first
+ * time a card's progress crosses 50/75/90/100% or its value clears to zero. Six fixed directions
+ * (not computed from an angle) keep this compatible without relying on CSS trig functions. */
+.fx-confetti-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--card-fx-color, var(--primary));
+  opacity: 0;
+  animation-duration: 1.1s;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+.fx-confetti-dot:nth-child(1) {
+  animation-name: fx-confetti-0;
+  animation-delay: 0ms;
+}
+.fx-confetti-dot:nth-child(2) {
+  animation-name: fx-confetti-1;
+  animation-delay: 30ms;
+}
+.fx-confetti-dot:nth-child(3) {
+  animation-name: fx-confetti-2;
+  animation-delay: 60ms;
+}
+.fx-confetti-dot:nth-child(4) {
+  animation-name: fx-confetti-3;
+  animation-delay: 90ms;
+}
+.fx-confetti-dot:nth-child(5) {
+  animation-name: fx-confetti-4;
+  animation-delay: 120ms;
+}
+.fx-confetti-dot:nth-child(6) {
+  animation-name: fx-confetti-5;
+  animation-delay: 150ms;
+}
+@keyframes fx-confetti-0 {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-28px, -22px) scale(0);
+    opacity: 0;
+  }
+}
+@keyframes fx-confetti-1 {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, -34px) scale(0);
+    opacity: 0;
+  }
+}
+@keyframes fx-confetti-2 {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(28px, -22px) scale(0);
+    opacity: 0;
+  }
+}
+@keyframes fx-confetti-3 {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-32px, 8px) scale(0);
+    opacity: 0;
+  }
+}
+@keyframes fx-confetti-4 {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(32px, 8px) scale(0);
+    opacity: 0;
+  }
+}
+@keyframes fx-confetti-5 {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 22px) scale(0);
+    opacity: 0;
+  }
+}
+
+/* Sidebar active-item glow — same conic-gradient ring technique (and the same @property/
+ * @keyframes) as the dashboard-card glow above, applied to whichever sidebar link currently
+ * carries aria-current="page" instead. */
+.fx-sidebar-glow [data-sidebar-root] a[aria-current="page"] {
+  position: relative;
+}
+.fx-sidebar-glow [data-sidebar-root] a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--card-glow-angle, 0deg),
+    transparent 0deg,
+    var(--fx-accent-color, var(--primary)) 35deg,
+    transparent 85deg,
+    transparent 265deg,
+    var(--fx-accent-color, var(--primary)) 315deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 3px var(--fx-accent-color, var(--primary)));
+  animation: card-glow-spin 3.5s linear infinite;
+  pointer-events: none;
+}
+
+/* Digital clock colon glow (dashboard header) — digital-clock.tsx marks each colon with
+ * data-clock-colon. */
+.fx-clock-glow [data-clock-colon] {
+  animation: fx-clock-glow-pulse 1s ease-in-out infinite;
+}
+@keyframes fx-clock-glow-pulse {
+  0%,
+  100% {
+    text-shadow: 0 0 2px var(--fx-accent-color, var(--primary));
+  }
+  50% {
+    opacity: 0.55;
+    text-shadow: 0 0 10px var(--fx-accent-color, var(--primary));
+  }
+}
+
+/* Dark-mode aurora wash behind the whole app (dark mode only, deliberately — it was designed
+ * against a dark background and washes out on a light one). Fixed + negative z-index + no
+ * pointer-events so it never affects layout or interaction. */
+html.dark.fx-aurora body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 20% 20%, color-mix(in srgb, var(--fx-accent-color, var(--primary)) 16%, transparent), transparent 60%),
+    radial-gradient(50% 40% at 80% 70%, color-mix(in srgb, var(--fx-accent-color, var(--primary)) 10%, transparent), transparent 60%);
+  animation: fx-aurora-drift 18s ease-in-out infinite alternate;
+}
+@keyframes fx-aurora-drift {
+  from {
+    transform: translate(-3%, -2%) scale(1);
+  }
+  to {
+    transform: translate(3%, 2%) scale(1.08);
+  }
+}
+
+/* Dashboard card entrance stagger — widget-shell.tsx marks every card .fx-entrance-item with
+ * --fx-entrance-index set to its position in the grid; only animates while .fx-entrance-stagger
+ * is on <html>, so editing/dragging (which re-renders the same DOM nodes) doesn't replay it. */
+.fx-entrance-stagger .fx-entrance-item {
+  animation: fx-entrance-in 420ms ease-out both;
+  animation-delay: calc(var(--fx-entrance-index, 0) * 60ms);
+}
+@keyframes fx-entrance-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -346,7 +346,7 @@ export function RecordPaymentForm({ initialMobile }: { initialMobile?: string })
         <div className="space-y-2">
           <Label>Payment mode</Label>
           <Select value={method} onValueChange={(v) => v && setMethod(v)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="h-10 w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -361,7 +361,7 @@ export function RecordPaymentForm({ initialMobile }: { initialMobile?: string })
         <div className="space-y-2">
           <Label>Deposit to</Label>
           <Select value={accountId} onValueChange={(v) => v && setAccountId(v)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="h-10 w-full">
               <SelectValue placeholder="Select an account" />
             </SelectTrigger>
             <SelectContent>
@@ -417,11 +417,16 @@ export function RecordPaymentForm({ initialMobile }: { initialMobile?: string })
       </div>
 
       <div>
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex items-center justify-between gap-3">
           <p className="text-sm font-semibold">Unpaid orders &amp; invoices</p>
-          <button type="button" onClick={clearApplied} className="text-xs text-muted-foreground hover:text-foreground">
-            Clear applied amount
-          </button>
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={clearApplied} className="text-xs text-muted-foreground hover:text-foreground">
+              Clear applied amount
+            </button>
+            <Button size="sm" onClick={save} disabled={saving || (pool <= 0 && appliedDiscount <= 0)}>
+              {saving ? `Saving ${progress!.done}/${progress!.total}…` : "Record payment"}
+            </Button>
+          </div>
         </div>
         {rows.length === 0 ? (
           <p className="rounded-lg border bg-muted/20 px-3 py-4 text-center text-sm text-muted-foreground">Nothing outstanding for this customer.</p>
@@ -442,13 +447,13 @@ export function RecordPaymentForm({ initialMobile }: { initialMobile?: string })
                 <tbody className="divide-y">
                   {rows.map((r) => (
                     <tr key={`${r.kind}-${r.id}`}>
-                      <td className="px-3 py-2 whitespace-nowrap text-muted-foreground"><DateText>{fmtDate(r.date)}</DateText></td>
-                      <td className="px-3 py-2 font-medium">
+                      <td className="px-3 py-2 align-top whitespace-nowrap text-muted-foreground"><DateText>{fmtDate(r.date)}</DateText></td>
+                      <td className="px-3 py-2 align-top font-medium">
                         {r.number} <span className="ml-1 text-xs font-normal text-muted-foreground">{r.kind === "order" ? "Order" : "Invoice"}</span>
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{inr(r.total)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{inr(r.due)}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 align-top text-right tabular-nums">{inr(r.total)}</td>
+                      <td className="px-3 py-2 align-top text-right tabular-nums">{inr(r.due)}</td>
+                      <td className="px-3 py-2 align-top">
                         <div className="ml-auto flex max-w-40 flex-col items-end gap-0.5">
                           <NumberInput min={0} max={r.due} value={rowPayments[r.id] || 0} onChange={(v) => setRowAmount(r.id, r.due, v)} className="h-9 w-32" />
                           <button type="button" onClick={() => payRowInFull(r)} className="text-[11px] text-primary hover:underline">
@@ -456,7 +461,7 @@ export function RecordPaymentForm({ initialMobile }: { initialMobile?: string })
                           </button>
                         </div>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 align-top">
                         {r.kind === "order" ? (
                           <NumberInput min={0} max={r.due} value={rowDiscounts[r.id] || 0} onChange={(v) => setRowDiscount(r.id, r.due, v)} className="ml-auto h-9 w-28" />
                         ) : (

@@ -347,6 +347,27 @@ export function employeesLeafVisible(href: string, perms: { manageEmployees: boo
   return true;
 }
 
+/** Sub-sections shown under the Personalize/WhatsApp sidebar leaves while that page is open —
+ *  both pages merge several long settings sections onto one page (see their own file comments),
+ *  so jumping straight to one from the sidebar instead of scrolling past the rest. Each `id`
+ *  must match the matching MobileSection's `id` prop on that page (an anchor target, not a route
+ *  — clicking one of these just scrolls the current/newly-loaded page to that section). */
+export const SETTINGS_PAGE_SECTIONS: Record<string, { id: string; label: string }[]> = {
+  "/settings/personalize": [
+    { id: "company-profile", label: "Company Profile" },
+    { id: "account", label: "Account" },
+    { id: "appearance", label: "Appearance" },
+    { id: "document-numbering", label: "Document Numbering" },
+  ],
+  "/settings/whatsapp": [
+    { id: "sales-templates", label: "Sales WhatsApp templates" },
+    { id: "stitching-templates", label: "Stitching order WhatsApp templates" },
+    { id: "recommendations", label: "Product recommendation messages" },
+    { id: "proactive-sends", label: "Proactive sends" },
+    { id: "send-log", label: "Send log" },
+  ],
+};
+
 /** Per-section Settings gating, mirroring the old app's rules. Module Licensing/Signup
  *  Requests/Admin Console are platform-owner-only — invisible to every shop's own admin,
  *  including the "admin" role. AI Copilot holds a live Gemini API key, so it's a deliberate

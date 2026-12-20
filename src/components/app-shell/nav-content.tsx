@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronRight, ChevronDown, Plus } from "lucide-react";
 import { cn, PRESS_FEEDBACK } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { PRIMARY_NAV, SECONDARY_NAV, REPORTS_GROUP, resolveReportSection, MANUFACTURING_NAV_ITEM, COPILOT_NAV_ITEM, POS_NAV_ITEM, TARGETS_NAV_ITEM, PAYMENTS_RECEIVED_NAV_ITEM, settingsLeafVisible, employeesLeafVisible, ordersLeafVisible, type NavGroup, type NavLeaf, type NavFlatItem } from "@/components/app-shell/nav-config";
+import { PRIMARY_NAV, SECONDARY_NAV, REPORTS_GROUP, resolveReportSection, MANUFACTURING_NAV_ITEM, COPILOT_NAV_ITEM, POS_NAV_ITEM, TARGETS_NAV_ITEM, PAYMENTS_RECEIVED_NAV_ITEM, settingsLeafVisible, employeesLeafVisible, ordersLeafVisible, SETTINGS_PAGE_SECTIONS, type NavGroup, type NavLeaf, type NavFlatItem } from "@/components/app-shell/nav-config";
 import { resolveNavLayout, DEFAULT_NAV_LAYOUT, type NavLayoutSetting } from "@/lib/nav-layout";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useAppSetting } from "@/hooks/use-app-setting";
@@ -283,22 +283,47 @@ function GroupNav({
                   <div>
                     {section.items.map((leaf) => {
                       const active = leaf.href === activeLeafHref;
+                      // Personalize/WhatsApp merge several long settings sections onto one page —
+                      // while that leaf is the active page, list its sections right underneath so
+                      // a tap jumps straight there instead of scrolling past the rest. Hidden the
+                      // rest of the time, per the chosen "contextual table of contents" behavior.
+                      const pageSections = active ? SETTINGS_PAGE_SECTIONS[leaf.href] : undefined;
                       return (
-                        <div key={leaf.href} className="flex items-center gap-0.5">
-                          <Link
-                            href={leaf.href}
-                            onClick={onNavigate}
-                            aria-current={active ? "page" : undefined}
-                            tabIndex={open && sectionOpen ? undefined : -1}
-                            className={cn(
-                              "block flex-1 truncate rounded-md px-2.5 py-2.5 text-[15px] transition-colors sm:py-1.5 sm:text-[13px]",
-                              PRESS_FEEDBACK,
-                              active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/40"
-                            )}
-                          >
-                            {leaf.label}
-                          </Link>
-                          {leaf.newHref && <NewLink href={leaf.newHref} onNavigate={onNavigate} label={leaf.label} />}
+                        <div key={leaf.href}>
+                          <div className="flex items-center gap-0.5">
+                            <Link
+                              href={leaf.href}
+                              onClick={onNavigate}
+                              aria-current={active ? "page" : undefined}
+                              tabIndex={open && sectionOpen ? undefined : -1}
+                              className={cn(
+                                "block flex-1 truncate rounded-md px-2.5 py-2.5 text-[15px] transition-colors sm:py-1.5 sm:text-[13px]",
+                                PRESS_FEEDBACK,
+                                active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/40"
+                              )}
+                            >
+                              {leaf.label}
+                            </Link>
+                            {leaf.newHref && <NewLink href={leaf.newHref} onNavigate={onNavigate} label={leaf.label} />}
+                          </div>
+                          {pageSections && (
+                            <div className="ml-3 space-y-0.5 border-l pl-2.5">
+                              {pageSections.map((s) => (
+                                <Link
+                                  key={s.id}
+                                  href={`${leaf.href}#${s.id}`}
+                                  onClick={onNavigate}
+                                  tabIndex={open && sectionOpen ? undefined : -1}
+                                  className={cn(
+                                    "block truncate rounded-md px-2.5 py-2 text-[13px] text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent/40 hover:text-sidebar-foreground sm:py-1 sm:text-[12px]",
+                                    PRESS_FEEDBACK
+                                  )}
+                                >
+                                  {s.label}
+                                </Link>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       );
                     })}

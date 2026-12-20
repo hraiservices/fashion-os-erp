@@ -48,12 +48,12 @@ export default function Page() {
     <SettingsPage title="Personalize" description="Company profile, your account, appearance, and document numbering — all in one place">
       <div className="space-y-4">
         {canManageShop && (
-          <MobileSection title="Company Profile" defaultOpen>
+          <MobileSection title="Company Profile" id="company-profile" defaultOpen>
             <ShopSection />
           </MobileSection>
         )}
 
-        <MobileSection title="Account" defaultOpen={!canManageShop}>
+        <MobileSection title="Account" id="account" defaultOpen={!canManageShop}>
           <TextSizeSection />
           <LightweightModeSection />
           <SecuritySection />
@@ -65,7 +65,7 @@ export default function Page() {
 
         {isAdmin && (
           <>
-            <MobileSection title="Appearance">
+            <MobileSection title="Appearance" id="appearance">
               <ColorThemeSection />
               <ThemeModeSection />
               <DensitySection />
@@ -76,7 +76,7 @@ export default function Page() {
               <DashboardFxSection />
             </MobileSection>
 
-            <MobileSection title="Document Numbering">
+            <MobileSection title="Document Numbering" id="document-numbering">
               <DocumentNumberingSection />
             </MobileSection>
           </>

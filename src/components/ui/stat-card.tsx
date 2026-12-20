@@ -125,17 +125,17 @@ export function StatCard({
 
   if (onClick && !href) {
     return (
-      <button type="button" onClick={onClick} className={cn(className, "block w-full text-left hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none")}>
+      <button type="button" data-stat-card onClick={onClick} className={cn(className, "block w-full text-left hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none")}>
         {body}
       </button>
     );
   }
 
   return href ? (
-    <Link href={href} className={cn(className, "block")}>
+    <Link href={href} data-stat-card className={cn(className, "block")}>
       {body}
     </Link>
   ) : (
-    <div className={className}>{body}</div>
+    <div data-stat-card className={className}>{body}</div>
   );
 }

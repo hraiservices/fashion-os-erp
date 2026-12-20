@@ -8,6 +8,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { FontLoader } from "@/components/app-shell/font-loader";
 import { ColorThemeLoader } from "@/components/app-shell/color-theme-loader";
 import { DefaultThemeLoader } from "@/components/app-shell/default-theme-loader";
+import { CardGlowLoader } from "@/components/app-shell/card-glow-loader";
 import { ThemeColorSync } from "@/components/app-shell/theme-color-sync";
 import { KeyboardAvoidance } from "@/components/app-shell/keyboard-avoidance";
 import { NativeBackButton } from "@/components/app-shell/native-back-button";
@@ -69,6 +70,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <FontLoader />
           <ColorThemeLoader />
           <DefaultThemeLoader />
+          <CardGlowLoader />
           <ThemeColorSync />
           <KeyboardAvoidance />
           <NativeBackButton />

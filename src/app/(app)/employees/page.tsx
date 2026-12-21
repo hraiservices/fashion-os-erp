@@ -127,14 +127,20 @@ function EmployeesPageContent() {
     if (!canManage) return null;
     return (
       <div className="flex shrink-0 items-center gap-1" onClick={(ev) => ev.stopPropagation()}>
-        <Button variant="ghost" size="icon-sm" className="size-11 sm:size-7" onClick={(ev) => openEdit(e, ev)} aria-label={`Edit ${e.name}`}>
-          <Pencil className="size-3.5" />
+        <Button variant="outline" size="sm" className="h-11 w-11 p-0 sm:h-8 sm:w-auto sm:px-2.5" onClick={(ev) => openEdit(e, ev)} aria-label={`Edit ${e.name}`}>
+          <Pencil className="size-3.5" /> <span className="hidden sm:inline">Edit</span>
         </Button>
         <AlertDialog>
           <AlertDialogTrigger
             render={
-              <Button variant="ghost" size="icon-sm" className="size-11 sm:size-7" aria-label={`Delete ${e.name}`} onClick={(ev) => ev.preventDefault()}>
-                <Trash2 className="size-3.5" />
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-11 w-11 p-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-8 sm:w-auto sm:px-2.5"
+                aria-label={`Delete ${e.name}`}
+                onClick={(ev) => ev.preventDefault()}
+              >
+                <Trash2 className="size-3.5" /> <span className="hidden sm:inline">Delete</span>
               </Button>
             }
           />

@@ -4,7 +4,7 @@ import { Suspense, use, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Phone, Mail, MapPin, FileText, Pencil, Trash2, Plus, ChevronDown } from "lucide-react";
+import { Phone, Mail, MapPin, FileText, Pencil, Trash2, Plus, ChevronDown, Wallet } from "lucide-react";
 import { ReceiptDuotoneIcon } from "@/components/icons/duotone-icons";
 import { useVendor, useVendors } from "@/hooks/use-vendors";
 import { usePurchaseOrders } from "@/hooks/use-purchase-orders";
@@ -192,6 +192,12 @@ function VendorDetailView({ params }: { params: Promise<{ id: string }> }) {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+            )}
+
+            {canManage && totalPayable > 0 && (
+              <Button variant="success" className="h-10" nativeButton={false} render={<Link href={`/purchases/payments/new?vendor=${vendor.id}`} />}>
+                <Wallet className="size-4" /> Make Payment
+              </Button>
             )}
 
             {canManage && (

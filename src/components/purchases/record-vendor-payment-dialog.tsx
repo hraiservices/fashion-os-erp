@@ -106,7 +106,7 @@ export function RecordVendorPaymentDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
-          <Button onClick={handleSave} disabled={recordPayment.isPending}>
+          <Button variant="success" onClick={handleSave} disabled={recordPayment.isPending}>
             {recordPayment.isPending ? "Saving…" : "Record payment"}
           </Button>
         </DialogFooter>

@@ -423,7 +423,7 @@ export function RecordPaymentForm({ initialMobile }: { initialMobile?: string })
             <button type="button" onClick={clearApplied} className="text-xs text-muted-foreground hover:text-foreground">
               Clear applied amount
             </button>
-            <Button size="sm" onClick={save} disabled={saving || (pool <= 0 && appliedDiscount <= 0)}>
+            <Button variant="success" size="sm" onClick={save} disabled={saving || (pool <= 0 && appliedDiscount <= 0)}>
               {saving ? `Saving ${progress!.done}/${progress!.total}…` : "Record payment"}
             </Button>
           </div>
@@ -533,7 +533,7 @@ export function RecordPaymentForm({ initialMobile }: { initialMobile?: string })
         <Button variant="outline" onClick={() => router.back()} disabled={saving}>
           Cancel
         </Button>
-        <Button onClick={save} disabled={saving || (pool <= 0 && appliedDiscount <= 0)}>
+        <Button variant="success" onClick={save} disabled={saving || (pool <= 0 && appliedDiscount <= 0)}>
           {saving ? `Saving ${progress!.done}/${progress!.total}…` : "Record payment"}
         </Button>
       </div>

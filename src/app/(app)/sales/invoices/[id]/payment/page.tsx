@@ -147,7 +147,7 @@ export default function RecordSalesPaymentPage({ params }: { params: Promise<{ i
           </div>
 
           <div className="flex items-center gap-2 print:hidden">
-            <Button onClick={handleSave} disabled={recordPayment.isPending}>
+            <Button variant="success" onClick={handleSave} disabled={recordPayment.isPending}>
               <Wallet className="size-4" /> {recordPayment.isPending ? "Saving…" : "Record Payment"}
             </Button>
             <Button variant="outline" nativeButton={false} render={<Link href={`/sales/invoices/${invoice.id}`} />}>

@@ -247,7 +247,7 @@ export default function SalesInvoiceDetailPage({ params }: { params: Promise<{ i
               <WhatsAppButton className="h-8" href={waHref("paymentReminder")} label="Send Reminder" tone="reminder" />
             )}
             {isOverdue && canManagePayments && (
-              <Button size="sm" className="h-8" nativeButton={false} render={<Link href={`/sales/invoices/${invoice.id}/payment`} />}>
+              <Button variant="success" size="sm" className="h-8" nativeButton={false} render={<Link href={`/sales/invoices/${invoice.id}/payment`} />}>
                 <Wallet className="size-3.5" /> Record Payment
               </Button>
             )}
@@ -478,7 +478,7 @@ export default function SalesInvoiceDetailPage({ params }: { params: Promise<{ i
             </div>
 
             {canManagePayments && invoice.balance > 0 && (
-              <Button className="mt-4 w-full h-12 text-base sm:h-7 sm:text-[0.8rem] print:hidden" nativeButton={false} render={<Link href={`/sales/invoices/${invoice.id}/payment`} />}>
+              <Button variant="success" className="mt-4 w-full h-12 text-base sm:h-7 sm:text-[0.8rem] print:hidden" nativeButton={false} render={<Link href={`/sales/invoices/${invoice.id}/payment`} />}>
                 <Wallet className="size-4" /> Record payment
               </Button>
             )}

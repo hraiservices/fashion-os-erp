@@ -244,7 +244,7 @@ function CrmContent() {
               {canAdd && (
                 <NewButton href="/crm/new" ariaLabel="Add customer" className="flex-1" />
               )}
-              {user?.perms.managePayments && <NewPaymentButton variant="outline" label="" className="shrink-0 px-3" />}
+              {user?.perms.managePayments && <NewPaymentButton label="" className="shrink-0 px-3" />}
               {(canAdd || user?.perms.sendWhatsappBroadcast) && (
                 <DropdownMenu>
                   <DropdownMenuTrigger

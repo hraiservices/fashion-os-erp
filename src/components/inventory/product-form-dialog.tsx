@@ -80,7 +80,7 @@ export function ProductFormDialog({
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema) as never,
-    defaultValues: { name: "", sku: "", category: "", sellingPrice: 0, costPrice: 0, taxRate: 5, lowStockAlert: 0, notes: "", openingStock: 0 },
+    defaultValues: { name: "", sku: "", category: "", sellingPrice: 0, costPrice: 0, taxRate: 0, lowStockAlert: 0, notes: "", openingStock: 0 },
   });
 
   useSyncFromSource(`${open}:${product?.id ?? "new"}`, () => {
@@ -99,7 +99,7 @@ export function ProductFormDialog({
       });
       setBomRows(product.bom.map((b) => ({ key: b.id, rawMaterialId: b.rawMaterialId, qtyRequired: String(b.qtyRequired) })));
     } else {
-      reset({ name: defaultName || "", sku: "", category: "", sellingPrice: 0, costPrice: 0, taxRate: 5, lowStockAlert: 0, notes: "", openingStock: 0 });
+      reset({ name: defaultName || "", sku: "", category: "", sellingPrice: 0, costPrice: 0, taxRate: 0, lowStockAlert: 0, notes: "", openingStock: 0 });
       setBomRows([]);
     }
   });

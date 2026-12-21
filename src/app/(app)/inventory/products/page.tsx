@@ -386,8 +386,8 @@ function ProductsPageContent() {
                               <Printer className="size-3.5" />
                             </Button>
                           )}
-                          <Button variant="ghost" size="icon-sm" className="size-11 sm:size-7" onClick={() => openEdit(p)} aria-label={`Edit ${p.name}`}>
-                            <Pencil className="size-3.5" />
+                          <Button variant="outline" size="sm" className="h-11 w-11 p-0 sm:h-8 sm:w-auto sm:px-2.5" onClick={() => openEdit(p)} aria-label={`Edit ${p.name}`}>
+                            <Pencil className="size-3.5" /> <span className="hidden sm:inline">Edit</span>
                           </Button>
                           <Button
                             variant="ghost"
@@ -414,8 +414,13 @@ function ProductsPageContent() {
                           <AlertDialog>
                             <AlertDialogTrigger
                               render={
-                                <Button variant="ghost" size="icon-sm" className="size-11 sm:size-7" aria-label={`Delete ${p.name}`}>
-                                  <Trash2 className="size-3.5" />
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-11 w-11 p-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-8 sm:w-auto sm:px-2.5"
+                                  aria-label={`Delete ${p.name}`}
+                                >
+                                  <Trash2 className="size-3.5" /> <span className="hidden sm:inline">Delete</span>
                                 </Button>
                               }
                             />

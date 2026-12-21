@@ -14,12 +14,12 @@ import { Button } from "@/components/ui/button";
 export function NewPaymentButton({
   customerMobile,
   label = "New Payment",
-  variant = "default",
+  variant = "success",
   className,
 }: {
   customerMobile?: string;
   label?: string;
-  variant?: "default" | "outline" | "secondary" | "ghost";
+  variant?: "default" | "success" | "outline" | "secondary" | "ghost";
   className?: string;
 }) {
   const href = customerMobile ? `/payments/new?customer=${encodeURIComponent(customerMobile)}` : "/payments/new";

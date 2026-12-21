@@ -390,7 +390,7 @@ export function VendorPaymentForm({ initialVendorId }: { initialVendorId?: strin
         <Button variant="outline" onClick={() => router.back()} disabled={saving}>
           Cancel
         </Button>
-        <Button onClick={save} disabled={saving || pool <= 0}>
+        <Button variant="success" onClick={save} disabled={saving || pool <= 0}>
           {saving ? `Saving ${progress!.done}/${progress!.total}…` : "Record payment"}
         </Button>
       </div>

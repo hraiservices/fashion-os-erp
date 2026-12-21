@@ -285,7 +285,7 @@ export function OrderCard({
           <span className="hidden items-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:flex [@media(hover:none)]:opacity-100">
             {onRecordPayment && order.balance > 0 && (
               <Button
-                variant="outline"
+                variant="success"
                 size="icon-sm"
                 className="size-8 shrink-0"
                 aria-label={`Record payment for ${order.name}`}
@@ -337,6 +337,7 @@ export function OrderCard({
               <DropdownMenuContent align="end">
                 {onRecordPayment && order.balance > 0 && (
                   <DropdownMenuItem
+                    className="text-emerald-700 focus:bg-emerald-50 focus:text-emerald-800 dark:text-emerald-400 dark:focus:bg-emerald-950/40 dark:focus:text-emerald-300 [&_svg]:text-emerald-600 dark:[&_svg]:text-emerald-400"
                     onClick={(e) => {
                       e.preventDefault();
                       onRecordPayment(order);

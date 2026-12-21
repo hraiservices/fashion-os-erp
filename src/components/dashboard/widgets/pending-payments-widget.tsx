@@ -52,7 +52,7 @@ export function PendingPaymentsWidget() {
               <DueBadge order={o} />
               <span className="shrink-0 text-sm font-semibold text-orange-600 tabular-nums">{inr(o.balance)}</span>
               {user?.perms.managePayments && (
-                <Button size="sm" className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setPayOrder(o)}>
+                <Button variant="success" size="sm" className="h-7 shrink-0 px-2.5 text-xs" onClick={() => setPayOrder(o)}>
                   Record Payment
                 </Button>
               )}

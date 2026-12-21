@@ -476,7 +476,7 @@ export default function SalesInvoicesPage() {
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
                           {inv.balance > 0 && (
-                            <Button variant="outline" size="icon-sm" className="size-11 sm:size-7" aria-label="Record payment" title="Record payment" nativeButton={false} render={<Link href={`/sales/invoices/${inv.id}/payment`} />}>
+                            <Button variant="success" size="icon-sm" className="size-11 sm:size-7" aria-label="Record payment" title="Record payment" nativeButton={false} render={<Link href={`/sales/invoices/${inv.id}/payment`} />}>
                               <Wallet className="size-3.5" />
                             </Button>
                           )}
@@ -532,7 +532,11 @@ export default function SalesInvoicesPage() {
                       />
                       <DropdownMenuContent align="end">
                         {inv.balance > 0 && (
-                          <DropdownMenuItem nativeButton={false} render={<Link href={`/sales/invoices/${inv.id}/payment`} />}>
+                          <DropdownMenuItem
+                            className="text-emerald-700 focus:bg-emerald-50 focus:text-emerald-800 dark:text-emerald-400 dark:focus:bg-emerald-950/40 dark:focus:text-emerald-300 [&_svg]:text-emerald-600 dark:[&_svg]:text-emerald-400"
+                            nativeButton={false}
+                            render={<Link href={`/sales/invoices/${inv.id}/payment`} />}
+                          >
                             <Wallet className="size-4" /> Record payment
                           </DropdownMenuItem>
                         )}

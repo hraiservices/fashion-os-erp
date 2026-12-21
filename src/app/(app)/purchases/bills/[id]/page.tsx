@@ -309,7 +309,7 @@ export default function BillDetailPage({ params }: { params: Promise<{ id: strin
             {canManage && (
               <>
                 {bill.balance > 0 && (
-                  <Button className="mt-4 w-full h-12 text-base sm:h-7 sm:text-[0.8rem]" onClick={() => setPaymentOpen(true)}>
+                  <Button variant="success" className="mt-4 w-full h-12 text-base sm:h-7 sm:text-[0.8rem]" onClick={() => setPaymentOpen(true)}>
                     <Wallet className="size-4" /> Record payment
                   </Button>
                 )}

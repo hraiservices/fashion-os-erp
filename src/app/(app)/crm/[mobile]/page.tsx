@@ -334,7 +334,7 @@ function CustomerProfileView({ params }: { params: Promise<{ mobile: string }> }
           </DropdownMenu>
 
           {user?.perms.managePayments && combinedDue > 0 && (
-            <Button variant="outline" className="h-10" nativeButton={false} render={<Link href={`/payments/new?customer=${encodeURIComponent(cust.mobile)}`} />}>
+            <Button variant="success" className="h-10" nativeButton={false} render={<Link href={`/payments/new?customer=${encodeURIComponent(cust.mobile)}`} />}>
               <Wallet className="size-4" /> Record Payment
             </Button>
           )}

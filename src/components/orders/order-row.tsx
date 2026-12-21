@@ -130,7 +130,7 @@ function RecordPaymentButton({ order, onRecordPayment, compact, showLabel }: { o
   if (!onRecordPayment || order.balance <= 0) return null;
   return (
     <Button
-      variant="outline"
+      variant="success"
       size={showLabel ? "sm" : "icon-sm"}
       className={cn(showLabel ? "h-11 min-w-0 gap-1.5 px-2 text-sm" : cn("size-9 shrink-0", !compact && "sm:size-8"))}
       aria-label={`Record payment for ${order.name}`}

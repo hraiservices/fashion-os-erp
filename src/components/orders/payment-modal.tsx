@@ -158,7 +158,7 @@ export function PaymentModal({ order, open, onOpenChange }: { order: Order; open
           <Button variant="outline" className="h-11 px-4 text-base sm:h-8 sm:px-2.5 sm:text-sm" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button className="h-11 px-4 text-base sm:h-8 sm:px-2.5 sm:text-sm" onClick={save} disabled={recordPayment.isPending || (!amount && !ptDiscount && !discount)}>
+          <Button variant="success" className="h-11 px-4 text-base sm:h-8 sm:px-2.5 sm:text-sm" onClick={save} disabled={recordPayment.isPending || (!amount && !ptDiscount && !discount)}>
             {recordPayment.isPending ? "Saving…" : "Record payment"}
           </Button>
         </DialogFooter>

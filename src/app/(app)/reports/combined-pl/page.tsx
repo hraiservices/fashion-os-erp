@@ -23,7 +23,7 @@ const CombinedPlChart = dynamic(() => import("./combined-pl-chart").then((m) => 
 });
 import { ReceiptDuotoneIcon, TrendUpDuotoneIcon, WalletDuotoneIcon } from "@/components/icons/duotone-icons";
 import { ReportFilterBar } from "@/components/reports/report-filter-bar";
-import { useReportDateRange } from "@/lib/report-date-range";
+import { useReportDateRange, DATE_RANGE_PRESET_LABELS } from "@/lib/report-date-range";
 import { useTableSort } from "@/hooks/use-table-sort";
 
 type CombinedPlRow = {
@@ -123,7 +123,7 @@ export default function CombinedPlPage() {
   return (
     <ReportShell
       title="Combined P&L"
-      description="All revenue (stitching + product sales) against all costs — purchases, stitching material costs, manufacturing labour, company expenses (including tailor payments logged under Salaries) and payroll salaries — last 6 months"
+      description={`All revenue (stitching + product sales) against all costs — purchases, stitching material costs, manufacturing labour, company expenses (including tailor payments logged under Salaries) and payroll salaries — ${preset === "all" ? "last 6 months" : DATE_RANGE_PRESET_LABELS[preset]}`}
       actions={
         <ReportActionsMenu
           rows={sortedMonthly.map((m) => ({
@@ -139,7 +139,7 @@ export default function CombinedPlPage() {
           }))}
           filename="combined-pl"
           title="Combined P&L"
-          summaryLines={[`Total revenue: ${inr(totals.revenue)}`, `Total cost: ${inr(totals.cost)}`, `Net profit: ${inr(totals.net)}`]}
+          summaryLines={[`Range: ${DATE_RANGE_PRESET_LABELS[preset]}`, `Total revenue: ${inr(totals.revenue)}`, `Total cost: ${inr(totals.cost)}`, `Net profit: ${inr(totals.net)}`]}
         />
       }
     >

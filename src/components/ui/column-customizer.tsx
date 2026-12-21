@@ -2,6 +2,7 @@
 
 import { Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -21,7 +22,7 @@ export function ColumnCustomizerMenu({ table, className }: { table: ReturnType<t
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="outline" size="sm" aria-label="Customize columns" className={className}>
+          <Button variant="outline" size="sm" aria-label="Customize columns" className={cn("h-11 sm:h-10", className)}>
             <Settings2 className="size-4" /> Columns
           </Button>
         }

@@ -238,7 +238,7 @@ function GroupNav({
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={rowClass}>
         <Icon className="size-[22px] shrink-0 sm:size-[18px]" />
         <span className="flex-1 truncate text-left">{group.label}</span>
-        <ChevronRight className={cn("size-[18px] shrink-0 transition-transform duration-200 sm:size-3.5", open && "rotate-90")} />
+        <ChevronRight className={cn("size-[18px] shrink-0 transition-transform duration-300 ease-out sm:size-3.5", open && "rotate-90")} />
       </button>
       {/* Always rendered (not {open && ...}) so the collapsible-rows grid trick has something
           to animate the height of — see globals.css. aria-hidden/inert keep the clipped-but-
@@ -276,7 +276,7 @@ function GroupNav({
                     )}
                   >
                     <span className="flex-1">{section.label}</span>
-                    <ChevronDown className={cn("size-[14px] shrink-0 transition-transform duration-200 sm:size-3", !sectionOpen && "-rotate-90")} />
+                    <ChevronDown className={cn("size-[14px] shrink-0 transition-transform duration-300 ease-out sm:size-3", !sectionOpen && "-rotate-90")} />
                   </button>
                 )}
                 <div className={cn("collapsible-rows", sectionOpen && "is-open")} aria-hidden={!sectionOpen} inert={!sectionOpen ? true : undefined}>

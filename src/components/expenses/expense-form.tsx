@@ -21,7 +21,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { CategoryPicker } from "@/components/expenses/category-picker";
 import { ReceiptUpload } from "@/components/expenses/receipt-upload";
 import { CustomerPicker, CustomerPickerTrigger } from "@/components/sales/customer-picker";
-import { SearchSelect } from "@/components/ui/search-select";
+import { EmployeePicker, EmployeePickerTrigger } from "@/components/employees/employee-picker";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import type { Customer, Expense } from "@/lib/types";
 import { BackLink } from "@/components/ui/back-link";
@@ -71,9 +71,9 @@ export function ExpenseForm({ existing }: { existing?: Expense }) {
   const today = new Date().toISOString().split("T")[0];
 
   const { data: employees } = useEmployees();
-  const employeeOptions = (employees || []).map((e) => ({ value: e.id, label: e.name, sublabel: e.role }));
 
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
+  const [employeePickerOpen, setEmployeePickerOpen] = useState(false);
   const [customerLinkOpen, setCustomerLinkOpen] = useState(false);
   const [employeeLinkOpen, setEmployeeLinkOpen] = useState(!!existing?.employeeId);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -81,6 +81,7 @@ export function ExpenseForm({ existing }: { existing?: Expense }) {
     existing?.customerName ? { name: existing.customerName, mobile: existing.customerMobile || "" } : null
   );
   const [employeeId, setEmployeeId] = useState<string | null>(existing?.employeeId || null);
+  const employeeName = (employees || []).find((e) => e.id === employeeId)?.name || "";
   const [receiptDataUrl, setReceiptDataUrl] = useState<string | null>(null);
   const [removeReceipt, setRemoveReceipt] = useState(false);
 
@@ -273,13 +274,7 @@ export function ExpenseForm({ existing }: { existing?: Expense }) {
                 >
                   <div className="flex items-center gap-2">
                     <div className="flex-1">
-                      <SearchSelect
-                        inputClassName="h-10"
-                        placeholder="Type an employee name…"
-                        value={employeeId || ""}
-                        options={employeeOptions}
-                        onSelect={setEmployeeId}
-                      />
+                      <EmployeePickerTrigger employeeName={employeeName} onClick={() => setEmployeePickerOpen(true)} />
                     </div>
                     {employeeId && (
                       <button type="button" onClick={() => setEmployeeId(null)} className="text-xs text-muted-foreground hover:text-foreground whitespace-nowrap">
@@ -316,6 +311,7 @@ export function ExpenseForm({ existing }: { existing?: Expense }) {
       </div>
 
       <CustomerPicker open={customerPickerOpen} onOpenChange={setCustomerPickerOpen} onSelect={handleSelectCustomer} />
+      <EmployeePicker open={employeePickerOpen} onOpenChange={setEmployeePickerOpen} onSelect={(e) => setEmployeeId(e.id)} />
 
       <FormActionBar className="justify-start sm:justify-end">
         <Button

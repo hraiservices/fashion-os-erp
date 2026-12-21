@@ -108,7 +108,16 @@ export async function POST(request: Request) {
     result = await upsertOnce();
   }
   const { data, error } = result;
-  if (error) return serverErrorResponse(error);
+  if (error) {
+    // Unlike the barcode collision above (auto-generated, silently retried), a duplicate SKU is
+    // something the user themselves typed — surface it plainly instead of letting it fall through
+    // to serverErrorResponse's generic "Something went wrong" message, which left a shop-floor
+    // user with no idea what was actually wrong.
+    if (error.code === "23505" && error.message.includes("sku")) {
+      return NextResponse.json({ error: `A product with SKU "${fd.sku.trim()}" already exists.` }, { status: 409 });
+    }
+    return serverErrorResponse(error);
+  }
 
   // Replace BOM lines wholesale — same pattern as cost_sheet_items.
   await db.from("bill_of_materials").delete().eq("product_id", data.id);

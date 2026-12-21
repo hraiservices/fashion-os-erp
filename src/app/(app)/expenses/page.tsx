@@ -307,26 +307,25 @@ function ExpensesPageContent() {
                     <td className="px-4 py-3 text-right font-semibold tabular-nums">{inr(e.amount)}</td>
                     {canAdd && (
                       <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="flex items-center justify-end gap-1.5">
                           <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="size-7 text-muted-foreground"
+                            variant="outline"
+                            size="sm"
                             nativeButton={false}
                             render={<Link href={`/expenses/${e.id}/edit`} />}
                             aria-label="Edit expense"
                           >
-                            <Pencil className="size-3.5" />
+                            <Pencil className="size-3.5" /> Edit
                           </Button>
                           <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="size-7 text-muted-foreground hover:text-destructive"
+                            variant="outline"
+                            size="sm"
+                            className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
                             onClick={() => handleDelete(e.id)}
                             disabled={deleteExpense.isPending}
                             aria-label="Delete expense"
                           >
-                            <Trash2 className="size-3.5" />
+                            <Trash2 className="size-3.5" /> Delete
                           </Button>
                         </div>
                       </td>

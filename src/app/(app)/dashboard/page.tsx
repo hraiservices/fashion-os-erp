@@ -257,11 +257,14 @@ export default function DashboardPage() {
 
       {/* Mobile-only bottom bar for this page's OWN 4 tabs — not the app's primary navigation
        *  (see MobileTabBar in src/components/app-shell/mobile-nav.tsx, which already owns
-       *  bottom-0 app-wide). Stacked directly above that bar (`bottom-[3rem+safe-area]`,
-       *  matching its own `min-h-12` + safe-area-inset-bottom sizing) rather than overlapping
-       *  it — two independent fixed bottom bars, not one replacing the other. The app shell's
-       *  `pb-24` on `<main>` already reserves room for the global bar; this page adds its own
-       *  extra `pb-16` above (see the root div's className) so content clears both. */}
+       *  bottom-0 app-wide). Stacked directly above that bar rather than overlapping it — two
+       *  independent fixed bottom bars, not one replacing the other. A flat `3rem` guess at the
+       *  primary bar's height left a visible gap on real devices where its actual rendered
+       *  height (icon/label sizing, safe-area inset) didn't match that guess — MobileTabBar now
+       *  publishes its real measured height as `--mobile-primary-bar-h` (already including its
+       *  own safe-area padding), so this bar sits flush against it instead of re-guessing. The
+       *  app shell's `pb-24` on `<main>` already reserves room for the global bar; this page adds
+       *  its own extra `pb-16` above (see the root div's className) so content clears both. */}
       <nav
         aria-label="Dashboard sections"
         // shadow-[...] gives this bar its own visible edge against the primary bottom bar
@@ -269,7 +272,7 @@ export default function DashboardPage() {
         // it the seam between two independently-stacked bars read as one bar awkwardly
         // merging/overlapping into the other rather than two distinct, intentional rows.
         className="fixed inset-x-0 z-30 flex items-stretch border-t bg-card/95 shadow-[0_-2px_6px_-2px_rgba(0,0,0,0.12)] backdrop-blur-sm sm:hidden print:hidden"
-        style={{ bottom: "calc(3rem + env(safe-area-inset-bottom))" }}
+        style={{ bottom: "var(--mobile-primary-bar-h, calc(3rem + env(safe-area-inset-bottom)))" }}
       >
         {MOBILE_TABS.map((t) => (
           <button

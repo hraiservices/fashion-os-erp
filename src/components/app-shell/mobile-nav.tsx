@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Menu, ClipboardList, Receipt, Wallet, UserPlus, Sparkles, X, CreditCard, Target, ListTodo } from "lucide-react";
@@ -118,6 +118,23 @@ function MobileTabBarInner({ searchParams }: { searchParams: ReturnType<typeof u
   const { data: entitlements } = useModuleEntitlements();
   const { open: copilotOpen, setOpen: setCopilotOpen } = useCopilotOpen();
   const [createOpen, setCreateOpen] = useState(false);
+  // Pages that stack their own second fixed bar above this one (currently just the Dashboard's
+  // own Dashboard/Getting Started/Updates/Support tabs) used to guess this bar's rendered height
+  // (a flat "3rem" assumption) to position themselves flush above it — close in theory, but a
+  // real device's actual box height (icon/label line-height, safe-area inset) didn't always
+  // match the guess, leaving a visible gap between the two bars. Publishing the real measured
+  // height as a CSS variable lets any such page anchor to it exactly instead of re-guessing.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([entry]) => {
+      const h = entry.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight;
+      document.documentElement.style.setProperty("--mobile-primary-bar-h", `${h}px`);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // Every tab in this bar depends on the signed-in user's permissions, and those only arrive on
   // the client. Rendering a guessed bar on the server and the real one on the client made React
   // report a hydration mismatch and throw the server HTML away — on EVERY page of the app, not
@@ -193,10 +210,10 @@ function MobileTabBarInner({ searchParams }: { searchParams: ReturnType<typeof u
   const navClass = "fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden";
 
   // min-h-12 matches a real tab's height so the bar doesn't jump when the tabs land.
-  if (!ready) return <nav aria-label="Primary" className={cn(navClass, "min-h-12")} aria-busy="true" />;
+  if (!ready) return <nav ref={navRef} aria-label="Primary" className={cn(navClass, "min-h-12")} aria-busy="true" />;
 
   return (
-    <nav aria-label="Primary" className={navClass}>
+    <nav ref={navRef} aria-label="Primary" className={navClass}>
       {left.map(TabLink)}
       {canAdd && (
         <button

@@ -115,18 +115,18 @@ export default function DashboardPage() {
       onTouchMove={ptrOnTouchMove}
       onTouchEnd={ptrOnTouchEnd}
       // The app shell's own pb-24 on <main> is sized for the ONE primary bottom bar every other
-      // page has; this page stacks a second bar above it (MOBILE_TABS below), which needs its
-      // own extra clearance on top of that shared padding. An earlier version of this tried to
-      // compute the exact minimum extra needed from the real safe-area inset and pb-24's own
-      // slack (subtracting one from the other) — reasoned out rather than measured, and wrong in
-      // practice: it under-provisioned on a real phone, clipping the end of the widget grid
-      // behind these two bars. This is a plain, verified addition instead — 2.5rem flat (a
-      // comfortable margin above this page's own bar height, measured directly rather than
-      // assumed) plus the real safe-area inset on top, never subtracting anything from pb-24's
-      // own budget. A little extra blank space at the bottom is a far better failure mode than
-      // hiding real numbers behind a fixed bar. sm:py-6 restores the plain p-6 on all sides once
-      // this page's own bar doesn't exist (sm:hidden below).
-      className="space-y-5 px-4 pt-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6"
+      // page has, with a few px of slack beyond that bar's own real height; this page stacks a
+      // second bar above it (MOBILE_TABS below), which needs its own extra clearance on top of
+      // that shared padding. An earlier version tried to compute the exact minimum extra needed
+      // from the real safe-area inset and pb-24's own slack (subtracting one from the other) —
+      // reasoned out rather than measured, and wrong in practice: it under-provisioned on a real
+      // phone, clipping the end of the widget grid behind these two bars. A flat 2.5rem fixed
+      // that, but on top of pb-24's own existing slack it over-corrected the other way — a
+      // visibly large dead gap above the two bars on a real phone screen. 1rem keeps a real
+      // safety margin over the exact-minimum approach that clipped, without reserving far more
+      // room than the second bar's own height actually needs. sm:py-6 restores the plain p-6 on
+      // all sides once this page's own bar doesn't exist (sm:hidden below).
+      className="space-y-5 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6"
     >
       {/* Pull-to-refresh indicator — only ever visible while actively dragging past the top on
        *  mobile (see usePullToRefresh); desktop never fires the touch events that drive `pull`. */}

@@ -962,8 +962,15 @@
     transform: translateY(0);
   }
 }
+/* fill-mode is `backwards`, NOT `both`: `both`/`forwards` keeps the final keyframe applied
+ * forever, and its `transform: translateY(0)` is still a transform (not `none`) — which turns
+ * this wrapper into the containing block for every `position: fixed` descendant. Fixed bars
+ * rendered inside page content (the Dashboard's secondary tab bar, the order detail action
+ * bar) then anchored to the bottom of the page content instead of the viewport, floating well
+ * above the primary bottom nav and scrolling away with the page. `backwards` only holds the
+ * `from` frame during the (zero) delay and releases everything once the animation ends. */
 .animate-page-in {
-  animation: page-fade-in 220ms ease-out both;
+  animation: page-fade-in 220ms ease-out backwards;
 }
 
 /* Collapsible accordion content (SectionShell on the customer page, sidebar group

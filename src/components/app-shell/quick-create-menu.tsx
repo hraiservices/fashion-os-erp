@@ -7,6 +7,7 @@ import { isModuleEnabled, DEFAULT_ENTITLEMENTS } from "@/lib/entitlements";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface QuickCreateItem {
   href: string;
@@ -26,6 +27,8 @@ const ACCENT_ROW: Record<NonNullable<QuickCreateItem["accent"]>, string> = {
 
 interface QuickCreateGroup {
   label: string;
+  /** Tint for every icon in the group (labels stay the default text colour). */
+  iconClass: string;
   items: QuickCreateItem[];
 }
 
@@ -48,6 +51,7 @@ export function QuickCreateMenu() {
   const groups: QuickCreateGroup[] = [
     {
       label: "Orders & Sales",
+      iconClass: "text-emerald-600! dark:text-emerald-400!",
       items: [
         { href: "/orders/new", label: "Order", icon: ClipboardList, show: !!user?.perms.addOrder },
         { href: "/sales/invoices/new", label: "Invoice", icon: Receipt, show: !!user?.perms.manageSales, accent: "green" as const },
@@ -59,6 +63,7 @@ export function QuickCreateMenu() {
     },
     {
       label: "Purchases",
+      iconClass: "text-orange-600! dark:text-orange-400!",
       items: [
         { href: "/purchases/vendors/new", label: "Vendor", icon: Truck, show: !!user?.perms.managePurchases },
         { href: "/purchases/orders/new", label: "Purchase Order", icon: ShoppingCart, show: !!user?.perms.managePurchases },
@@ -68,6 +73,7 @@ export function QuickCreateMenu() {
     },
     {
       label: "Inventory",
+      iconClass: "text-blue-600! dark:text-blue-400!",
       items: [
         { href: "/inventory/products/new", label: "Product", icon: Package, show: !!user?.perms.manageInventory },
         { href: "/inventory/raw-materials/new", label: "Raw Material", icon: Boxes, show: !!user?.perms.manageInventory },
@@ -75,6 +81,7 @@ export function QuickCreateMenu() {
     },
     {
       label: "Other",
+      iconClass: "text-purple-600! dark:text-purple-400!",
       items: [
         { href: "/expenses/new", label: "Expense", icon: Wallet, show: !!user?.perms.manageExpenses },
         { href: "/employees/new", label: "Employee", icon: Users, show: !!user?.perms.manageEmployees },
@@ -110,7 +117,7 @@ export function QuickCreateMenu() {
               <DropdownMenuLabel className="px-1.5 uppercase tracking-wide">{group.label}</DropdownMenuLabel>
               {group.items.map(({ href, label, icon: Icon, accent }) => (
                 <DropdownMenuItem key={href} render={<Link href={href} />} className={accent ? ACCENT_ROW[accent] : undefined}>
-                  <Icon className={accent ? "size-4 text-current!" : "size-4 text-muted-foreground"} /> {label}
+                  <Icon className={cn("size-4", accent ? "text-current!" : group.iconClass)} /> {label}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>

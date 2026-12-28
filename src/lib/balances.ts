@@ -25,19 +25,43 @@ export function getOrderOutstanding(order: Pick<Order, "status" | "balance" | "c
   return isOrderOutstanding(order) ? order.balance || 0 : 0;
 }
 
-/** Sales invoices have no terminal "stage" gate — balance is already fully derived (total - paid - credits). */
-export function isInvoiceOutstanding(invoice: Pick<SalesInvoiceWithBalance, "balance">): boolean {
-  return (invoice.balance || 0) > 0;
+/** A draft invoice has not been issued to the customer, so it is not a sale and not a
+ *  receivable. Combined P&L, GST Summary, AR Aging Details, Collections, the Day Book and the
+ *  customer-facing order tracker (see add_customer_order_status_redemption.sql) all already
+ *  exclude drafts — the dashboard cards and customer/sales aggregates must use this same test or
+ *  the same label shows a different number depending on where you look. */
+export function isIssuedInvoice(invoice: { docStatus?: string }): boolean {
+  return invoice.docStatus !== "draft";
 }
 
-export function getInvoiceOutstanding(invoice: Pick<SalesInvoiceWithBalance, "balance">): number {
-  return invoice.balance || 0;
+type InvoiceBalanceLike = Pick<SalesInvoiceWithBalance, "balance"> & { docStatus?: string };
+
+/** Sales invoices have no terminal "stage" gate — balance is already fully derived (total - paid - credits).
+ *  Drafts owe nothing yet (see isIssuedInvoice). */
+export function isInvoiceOutstanding(invoice: InvoiceBalanceLike): boolean {
+  return isIssuedInvoice(invoice) && (invoice.balance || 0) > 0;
+}
+
+export function getInvoiceOutstanding(invoice: InvoiceBalanceLike): number {
+  return isIssuedInvoice(invoice) ? invoice.balance || 0 : 0;
+}
+
+/** What an issued invoice was actually billed for: total less credit notes (returns reverse a
+ *  sale — Combined P&L already nets them), and 0 for a draft. Net billed = paid + balance, which
+ *  the gross `total` is not once a credit note exists. */
+export function getInvoiceNetBilled(invoice: { total: number; creditsTotal?: number; docStatus?: string }): number {
+  if (!isIssuedInvoice(invoice)) return 0;
+  return Math.max(0, (invoice.total || 0) - (invoice.creditsTotal || 0));
 }
 
 export function sumOrdersOutstanding(orders: Pick<Order, "status" | "balance" | "cancelledAt">[]): number {
   return orders.reduce((s, o) => s + getOrderOutstanding(o), 0);
 }
 
-export function sumInvoicesOutstanding(invoices: Pick<SalesInvoiceWithBalance, "balance">[]): number {
+export function sumInvoicesOutstanding(invoices: InvoiceBalanceLike[]): number {
   return invoices.reduce((s, i) => s + getInvoiceOutstanding(i), 0);
+}
+
+export function sumInvoicesNetBilled(invoices: { total: number; creditsTotal?: number; docStatus?: string }[]): number {
+  return invoices.reduce((s, i) => s + getInvoiceNetBilled(i), 0);
 }

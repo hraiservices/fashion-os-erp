@@ -22,7 +22,7 @@ import { loyaltyTier, normalizeIndianMobile, buildWardrobeSummaryUrl, daysLeft }
 import { LOYALTY_TYPE_LABELS, type LoyaltyHistoryEntry } from "@/lib/crm";
 import { useShopSettings } from "@/hooks/use-shop-settings";
 import { inr } from "@/lib/format";
-import { sumOrdersOutstanding } from "@/lib/balances";
+import { sumOrdersOutstanding, sumInvoicesOutstanding, sumInvoicesNetBilled } from "@/lib/balances";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -153,8 +153,8 @@ function CustomerProfileView({ params }: { params: Promise<{ mobile: string }> }
   const custInvoices = (allInvoices || [])
     .filter((i) => i.customerMobile === mobile)
     .sort((a, b) => new Date(b.invoiceDate).getTime() - new Date(a.invoiceDate).getTime());
-  const salesDue = custInvoices.reduce((s, i) => s + i.balance, 0);
-  const salesSpent = custInvoices.reduce((s, i) => s + i.total, 0);
+  const salesDue = sumInvoicesOutstanding(custInvoices);
+  const salesSpent = sumInvoicesNetBilled(custInvoices);
 
   // Every payment this customer has made, across stitching orders and product-sale invoices —
   // same row-building helpers as the Payments Received report, just pre-filtered to this

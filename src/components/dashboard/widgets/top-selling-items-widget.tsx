@@ -1,5 +1,6 @@
 "use client";
 
+import { isIssuedInvoice } from "@/lib/balances";
 import Link from "next/link";
 import { ShoppingBagDuotoneIcon } from "@/components/icons/duotone-icons";
 import { useSalesInvoices } from "@/hooks/use-sales-invoices";
@@ -23,7 +24,7 @@ export function TopSellingItemsWidget() {
 
   const byProduct = new Map<string, { productName: string; qty: number; revenue: number }>();
   (invoices || [])
-    .filter((inv) => isWithinDateRange(inv.invoiceDate, range))
+    .filter((inv) => isIssuedInvoice(inv) && isWithinDateRange(inv.invoiceDate, range))
     .forEach((inv) => {
       inv.items.forEach((item) => {
         const row = byProduct.get(item.productId) || { productName: item.productName, qty: 0, revenue: 0 };

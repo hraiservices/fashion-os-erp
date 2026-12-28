@@ -1,5 +1,6 @@
 "use client";
 
+import { isIssuedInvoice } from "@/lib/balances";
 import { useMemo, useState } from "react";
 import { TrendUpDuotoneIcon } from "@/components/icons/duotone-icons";
 
@@ -47,22 +48,25 @@ export default function ProfitByItemPage() {
   }, [products]);
 
   const rows = useMemo(() => {
-    const map = new Map<string, { productId: string; productName: string; qty: number; revenue: number }>();
-    (invoices || []).filter((inv) => isWithinDateRange(inv.invoiceDate, range)).forEach((inv) => {
+    const map = new Map<string, { productId: string; productName: string; qty: number; revenue: number; cost: number }>();
+    (invoices || []).filter((inv) => isIssuedInvoice(inv) && isWithinDateRange(inv.invoiceDate, range)).forEach((inv) => {
       inv.items
         .filter((item) => category === "all" || categoryById.get(item.productId) === category)
         .forEach((item) => {
-          const row = map.get(item.productId) || { productId: item.productId, productName: item.productName, qty: 0, revenue: 0 };
+          const row = map.get(item.productId) || { productId: item.productId, productName: item.productName, qty: 0, revenue: 0, cost: 0 };
           row.qty += item.qty;
           row.revenue += item.amount;
+          // Cost frozen on the invoice line when it was sold — what Combined P&L's COGS uses.
+          // Re-pricing today's product cost must not rewrite the margin on a past sale; the
+          // live cost is only a fallback for legacy lines saved before costs were frozen.
+          row.cost += item.qty * (item.costPrice ?? costPriceById.get(item.productId) ?? 0);
           map.set(item.productId, row);
         });
     });
     return Array.from(map.values())
       .map((r) => {
-        const cost = r.qty * (costPriceById.get(r.productId) || 0);
-        const margin = r.revenue - cost;
-        return { ...r, cost, margin, marginPct: r.revenue > 0 ? (margin / r.revenue) * 100 : 0 };
+        const margin = r.revenue - r.cost;
+        return { ...r, margin, marginPct: r.revenue > 0 ? (margin / r.revenue) * 100 : 0 };
       })
       .sort((a, b) => b.margin - a.margin);
   }, [invoices, costPriceById, categoryById, range, category]);

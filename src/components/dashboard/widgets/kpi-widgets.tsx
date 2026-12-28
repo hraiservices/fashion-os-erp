@@ -9,6 +9,7 @@ import { useProducts } from "@/hooks/use-products";
 import { usePurchaseBills } from "@/hooks/use-purchase-bills";
 import { useWorkOrders } from "@/hooks/use-work-orders";
 import { isLowStock } from "@/lib/inventory";
+import { sumInvoicesNetBilled, sumInvoicesOutstanding } from "@/lib/balances";
 import { inr } from "@/lib/format";
 import { StatCard } from "@/components/ui/stat-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,8 +36,10 @@ export function StitchingDuesWidget() {
 export function SalesDuesWidget() {
   const { data: invoices, isLoading } = useSalesInvoices();
   if (isLoading) return <Skeleton className="h-24 w-full" />;
-  const billed = (invoices || []).reduce((s, i) => s + i.total, 0);
-  const salesDues = (invoices || []).reduce((s, i) => s + i.balance, 0);
+  // Issued invoices only, billed net of credit notes — the same basis as Combined P&L revenue,
+  // AR Aging Details and Customer Balances, so this card reconciles with those reports.
+  const billed = sumInvoicesNetBilled(invoices || []);
+  const salesDues = sumInvoicesOutstanding(invoices || []);
   const collectedPct = billed > 0 ? ((billed - salesDues) / billed) * 100 : 0;
   return (
     <StatCard
@@ -54,8 +57,8 @@ export function TotalReceivableWidget() {
   const { stats, isLoading: l1 } = useDashboardStats();
   const { data: invoices, isLoading: l2 } = useSalesInvoices();
   if (l1 || l2 || !stats) return <Skeleton className="h-24 w-full" />;
-  const salesBilled = (invoices || []).reduce((s, i) => s + i.total, 0);
-  const salesDues = (invoices || []).reduce((s, i) => s + i.balance, 0);
+  const salesBilled = sumInvoicesNetBilled(invoices || []);
+  const salesDues = sumInvoicesOutstanding(invoices || []);
   const billed = stats.totalRev + salesBilled;
   const total = stats.totalPending + salesDues;
   const collectedPct = billed > 0 ? ((billed - total) / billed) * 100 : 0;
@@ -90,7 +93,8 @@ export function LowStockItemsWidget() {
 export function PurchasesPayableWidget() {
   const { data: bills, isLoading } = usePurchaseBills();
   if (isLoading) return <Skeleton className="h-24 w-full" />;
-  const billed = (bills || []).reduce((s, b) => s + b.total, 0);
+  // Net of vendor credits: `balance` already is, so billed must be too or credits read as "paid".
+  const billed = (bills || []).reduce((s, b) => s + Math.max(0, b.total - b.creditsTotal), 0);
   const payable = (bills || []).reduce((s, b) => s + b.balance, 0);
   const paidPct = billed > 0 ? ((billed - payable) / billed) * 100 : 0;
   return (

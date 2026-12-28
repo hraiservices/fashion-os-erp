@@ -138,6 +138,8 @@ export function matchProductsForCustomer(
 export function groupInvoicesByMobile(invoices: SalesInvoice[]): Map<string, SalesInvoice[]> {
   const map = new Map<string, SalesInvoice[]>();
   for (const inv of invoices) {
+    // A draft invoice hasn't been sold to anyone — it is not purchase history.
+    if (inv.docStatus === "draft") continue;
     const list = map.get(inv.customerMobile);
     if (list) list.push(inv);
     else map.set(inv.customerMobile, [inv]);

@@ -46,7 +46,8 @@ export function buildCustomerMap(orders: Order[], customers: Customer[]): Custom
   orders.forEach((o) => {
     m[o.mobile] = m[o.mobile] || BLANK_PROFILE(o.name, o.mobile);
     m[o.mobile].orders.push(o);
-    m[o.mobile].spent += o.total || 0;
+    // Cancelled orders stay in the history list but are not spend (same rule as every report).
+    if (!o.cancelledAt) m[o.mobile].spent += o.total || 0;
   });
 
   customers.forEach((c) => {

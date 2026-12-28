@@ -3,7 +3,7 @@
 // each report reinventing its own combine/split logic.
 import type { Order } from "@/lib/types";
 import type { SalesInvoiceWithBalance } from "@/hooks/use-sales-invoices";
-import { getOrderOutstanding, getInvoiceOutstanding } from "@/lib/balances";
+import { getOrderOutstanding, getInvoiceOutstanding, getInvoiceNetBilled, isIssuedInvoice } from "@/lib/balances";
 import { loyaltyDiscountOf, couponDiscountOf } from "@/lib/business-rules";
 
 export type SaleType = "stitching" | "retail";
@@ -23,7 +23,10 @@ export interface UnifiedSale {
 }
 
 export function buildUnifiedSales(orders: Order[], invoices: SalesInvoiceWithBalance[]): UnifiedSale[] {
-  const orderSales: UnifiedSale[] = orders.map((o) => ({
+  // Same population as the revenue reports: a cancelled order is void (not billed, nothing
+  // collectable) and a draft invoice hasn't been issued — counting either made this report's
+  // "billed" disagree with Combined P&L, and `billed - paid` disagree with `balance`.
+  const orderSales: UnifiedSale[] = orders.filter((o) => !o.cancelledAt).map((o) => ({
     id: `order-${o.id}`,
     date: o.inDate,
     type: "stitching",
@@ -40,15 +43,16 @@ export function buildUnifiedSales(orders: Order[], invoices: SalesInvoiceWithBal
     href: `/orders/${o.id}`,
   }));
 
-  const invoiceSales: UnifiedSale[] = invoices.map((inv) => ({
+  const invoiceSales: UnifiedSale[] = invoices.filter(isIssuedInvoice).map((inv) => ({
     id: `invoice-${inv.id}`,
     date: inv.invoiceDate,
     type: "retail",
     customerMobile: inv.customerMobile,
     customerName: inv.customerName,
     reference: inv.invoiceNumber,
-    billed: inv.total || 0,
-    paid: inv.paidTotal || 0,
+    // Net of credit notes (balance already is), so billed = paid + balance.
+    billed: getInvoiceNetBilled(inv),
+    paid: Math.min(inv.paidTotal || 0, getInvoiceNetBilled(inv)),
     balance: getInvoiceOutstanding(inv),
     href: `/sales/invoices/${inv.id}`,
   }));

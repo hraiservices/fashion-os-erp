@@ -14,6 +14,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BalanceDue } from "@/components/ui/money-text";
 import { MobileRecordList, MobileRecordCard, MobileRecordHeader, MobileRecordRow } from "@/components/ui/mobile-record-list";
 import { ReportFilterBar } from "@/components/reports/report-filter-bar";
+import { StatCard } from "@/components/ui/stat-card";
+import { ClipboardList, TrendingDown } from "lucide-react";
+import { ReceiptDuotoneIcon, TrendUpDuotoneIcon, WalletDuotoneIcon } from "@/components/icons/duotone-icons";
 
 const MonthlyChart = dynamic(() => import("./monthly-chart").then((m) => m.MonthlyChart), {
   ssr: false,
@@ -68,9 +71,10 @@ export default function MonthlyPnlPage() {
       pending: acc.pending + m.pending,
       tailorCost: acc.tailorCost + m.tailorCost,
       materialCost: acc.materialCost + m.fabricCost + m.otherCost + m.stitchingExpenses,
+      totalCost: acc.totalCost + m.totalCost,
       netProfit: acc.netProfit + m.netProfit,
     }),
-    { count: 0, billed: 0, collected: 0, pending: 0, tailorCost: 0, materialCost: 0, netProfit: 0 }
+    { count: 0, billed: 0, collected: 0, pending: 0, tailorCost: 0, materialCost: 0, totalCost: 0, netProfit: 0 }
   );
 
   return (
@@ -109,6 +113,16 @@ export default function MonthlyPnlPage() {
         customTo={customTo}
         onCustomToChange={setCustomTo}
       />
+
+      {/* Same headline cards as Combined P&L, on this report's own basis (billed revenue minus each
+          order's tailor + material cost), over the selected range. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <StatCard label="Total Revenue" value={inr(totals.billed)} icon={TrendUpDuotoneIcon} tone="success" />
+        <StatCard label="Total Cost" value={inr(totals.totalCost)} icon={TrendingDown} tone="danger" />
+        <StatCard label="Net Profit" value={inr(totals.netProfit)} icon={WalletDuotoneIcon} tone={totals.netProfit >= 0 ? "success" : "danger"} />
+        <StatCard label="Margin" value={totals.billed > 0 ? `${Math.round((totals.netProfit / totals.billed) * 100)}%` : "—"} icon={ReceiptDuotoneIcon} />
+        <StatCard label="Orders" value={totals.count} icon={ClipboardList} />
+      </div>
 
       <ReportCard className="p-4">
         <div className="h-64 sm:h-72">

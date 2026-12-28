@@ -2,7 +2,9 @@
 
 import { useMemo } from "react";
 import dynamic from "next/dynamic";
-import { WalletDuotoneIcon } from "@/components/icons/duotone-icons";
+import { ReceiptDuotoneIcon, TrendUpDuotoneIcon, WalletDuotoneIcon } from "@/components/icons/duotone-icons";
+import { StatCard } from "@/components/ui/stat-card";
+import { FileText, TrendingDown } from "lucide-react";
 import { useSalesInvoices } from "@/hooks/use-sales-invoices";
 import { usePurchaseBills } from "@/hooks/use-purchase-bills";
 import { useExpenses } from "@/hooks/use-expenses";
@@ -87,9 +89,10 @@ export default function SalesPnlPage() {
       purchaseCost: acc.purchaseCost + m.purchaseCost,
       unknownCostLines: acc.unknownCostLines + m.unknownCostLines,
       salesStaffCost: acc.salesStaffCost + m.salesStaffCost,
+      totalCost: acc.totalCost + m.totalCost,
       netProfit: acc.netProfit + m.netProfit,
     }),
-    { count: 0, billed: 0, purchaseCost: 0, unknownCostLines: 0, salesStaffCost: 0, netProfit: 0 }
+    { count: 0, billed: 0, purchaseCost: 0, unknownCostLines: 0, salesStaffCost: 0, totalCost: 0, netProfit: 0 }
   );
 
   return (
@@ -140,6 +143,16 @@ export default function SalesPnlPage() {
           </p>
         </div>
       )}
+
+      {/* Same headline cards as Combined P&L, on this report's own basis (billed revenue minus
+          cost of goods sold and Sales Staff cost), over the selected range. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <StatCard label="Total Revenue" value={inr(totals.billed)} icon={TrendUpDuotoneIcon} tone="success" />
+        <StatCard label="Total Cost" value={inr(totals.totalCost)} icon={TrendingDown} tone="danger" />
+        <StatCard label="Net Profit" value={inr(totals.netProfit)} icon={WalletDuotoneIcon} tone={totals.netProfit >= 0 ? "success" : "danger"} />
+        <StatCard label="Margin" value={totals.billed > 0 ? `${Math.round((totals.netProfit / totals.billed) * 100)}%` : "—"} icon={ReceiptDuotoneIcon} />
+        <StatCard label="Invoices" value={totals.count} icon={FileText} />
+      </div>
 
       <ReportCard className="p-4">
         <div className="h-64 sm:h-72">

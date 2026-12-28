@@ -123,6 +123,7 @@ export function ProfitOverviewWidget() {
       <div className="flex flex-wrap gap-x-6 gap-y-3">
         <MoneyStat label="Stitching Revenue" value={stitchingRevenueTotal} color="var(--color-foreground)" />
         <MoneyStat label="Sales Revenue" value={salesRevenueTotal} color="var(--color-foreground)" />
+        <MoneyStat label="Total Revenue" value={totals.revenue} color="var(--color-foreground)" />
         <MoneyStat label="Total Costs" value={totals.cost} color="#f97316" />
         <MoneyStat label="Profit" value={totals.profit} color={totals.profit >= 0 ? "#10b981" : "#ef4444"} />
       </div>

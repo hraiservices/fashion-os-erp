@@ -1,5 +1,6 @@
 "use client";
 
+import { isIssuedInvoice } from "@/lib/balances";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ShoppingBag, Wallet, TrendingUp, ChevronRight, Users, Clock, FileMinus } from "lucide-react";
@@ -56,7 +57,7 @@ export default function SalesSummaryPage() {
 
   // GST only applies to retail invoices — always computed from the retail slice, regardless of the active filter.
   const totalGst = useMemo(
-    () => (invoices || []).filter((i) => isWithinDateRange(i.invoiceDate, range)).reduce((s, i) => s + i.cgst + i.sgst + i.igst, 0),
+    () => (invoices || []).filter((i) => isIssuedInvoice(i) && isWithinDateRange(i.invoiceDate, range)).reduce((s, i) => s + i.cgst + i.sgst + i.igst, 0),
     [invoices, range]
   );
 

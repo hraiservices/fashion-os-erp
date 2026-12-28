@@ -1,5 +1,6 @@
 "use client";
 
+import { sumInvoicesOutstanding } from "@/lib/balances";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useDashboardStats } from "@/hooks/use-dashboard-stats";
@@ -14,7 +15,7 @@ export function OutstandingBalanceWidget() {
 
   // Sales invoices don't have an "overdue" concept of their own here, so their unpaid
   // balance is folded into "current" — only stitching orders' own aging feeds "overdue".
-  const salesDues = (invoices || []).reduce((s, i) => s + i.balance, 0);
+  const salesDues = sumInvoicesOutstanding(invoices || []);
   const overdueBalance = stats.overdueBalance;
   const currentBalance = stats.currentBalance + salesDues;
   const totalPending = overdueBalance + currentBalance;

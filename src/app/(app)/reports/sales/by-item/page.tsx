@@ -1,5 +1,6 @@
 "use client";
 
+import { isIssuedInvoice } from "@/lib/balances";
 import { useMemo, useState } from "react";
 import { Info } from "lucide-react";
 import { ShoppingBagDuotoneIcon } from "@/components/icons/duotone-icons";
@@ -39,7 +40,7 @@ export default function SalesByItemPage() {
 
   const rows = useMemo(() => {
     const map = new Map<string, { productId: string; productName: string; qty: number; revenue: number; orders: number }>();
-    (invoices || []).filter((inv) => isWithinDateRange(inv.invoiceDate, range)).forEach((inv) => {
+    (invoices || []).filter((inv) => isIssuedInvoice(inv) && isWithinDateRange(inv.invoiceDate, range)).forEach((inv) => {
       inv.items.filter((item) => product === "all" || item.productName === product).forEach((item) => {
         const row = map.get(item.productId) || { productId: item.productId, productName: item.productName, qty: 0, revenue: 0, orders: 0 };
         row.qty += item.qty;

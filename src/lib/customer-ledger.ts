@@ -3,7 +3,7 @@
 // "Total Due" for the collection-follow-up view, never merged silently elsewhere.
 import type { Order, OrderLight, Customer } from "@/lib/types";
 import type { SalesInvoiceWithBalance } from "@/hooks/use-sales-invoices";
-import { getOrderOutstanding, getInvoiceOutstanding } from "@/lib/balances";
+import { getOrderOutstanding, getInvoiceOutstanding, getInvoiceNetBilled, isIssuedInvoice } from "@/lib/balances";
 import { STAGE_META, type Stage } from "@/lib/business-rules";
 
 export interface CustomerLedgerRow {
@@ -33,7 +33,8 @@ export function buildCustomerLedger(orders: OrderLight[], invoices: SalesInvoice
   customers.forEach((c) => ensure(c.mobile, c.name));
 
   orders.forEach((o) => {
-    if (!o.mobile) return;
+    // A cancelled order is void: not an order, not lifetime spend, not owed.
+    if (!o.mobile || o.cancelledAt) return;
     const row = ensure(o.mobile, o.name || rows.get(o.mobile)?.name || "");
     row.orderCount += 1;
     row.lifetime += o.total || 0;
@@ -41,10 +42,11 @@ export function buildCustomerLedger(orders: OrderLight[], invoices: SalesInvoice
   });
 
   invoices.forEach((inv) => {
-    if (!inv.customerMobile) return;
+    // Drafts haven't been issued — not a sale, not owed (same rule as Combined P&L / AR Aging).
+    if (!inv.customerMobile || !isIssuedInvoice(inv)) return;
     const row = ensure(inv.customerMobile, inv.customerName || rows.get(inv.customerMobile)?.name || "");
     row.invoiceCount += 1;
-    row.lifetime += inv.total || 0;
+    row.lifetime += getInvoiceNetBilled(inv);
     row.salesDue += getInvoiceOutstanding(inv);
   });
 
@@ -83,7 +85,8 @@ export interface LedgerTransaction {
  * payment ledger).
  */
 export function buildCustomerTransactions(orders: Order[], invoices: SalesInvoiceWithBalance[]): LedgerTransaction[] {
-  const orderRows: LedgerTransaction[] = orders.map((o) => ({
+  // Cancelled orders and draft invoices are not part of what the customer was billed.
+  const orderRows: LedgerTransaction[] = orders.filter((o) => !o.cancelledAt).map((o) => ({
     id: `order-${o.id}`,
     date: o.inDate,
     deliveryDate: o.deliveryDate || null,
@@ -97,7 +100,7 @@ export function buildCustomerTransactions(orders: Order[], invoices: SalesInvoic
     href: `/orders/${o.id}`,
   }));
 
-  const invoiceRows: LedgerTransaction[] = invoices.map((inv) => ({
+  const invoiceRows: LedgerTransaction[] = invoices.filter(isIssuedInvoice).map((inv) => ({
     id: `invoice-${inv.id}`,
     date: inv.invoiceDate,
     deliveryDate: null,
@@ -105,8 +108,8 @@ export function buildCustomerTransactions(orders: Order[], invoices: SalesInvoic
     type: "retail",
     reference: inv.invoiceNumber,
     description: inv.subject || `${inv.items.length} item(s)`,
-    billed: inv.total || 0,
-    paid: inv.paidTotal || 0,
+    billed: getInvoiceNetBilled(inv),
+    paid: Math.min(inv.paidTotal || 0, getInvoiceNetBilled(inv)),
     balance: getInvoiceOutstanding(inv),
     href: `/sales/invoices/${inv.id}`,
   }));

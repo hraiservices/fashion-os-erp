@@ -58,6 +58,7 @@ export default function RecommendationsReportPage() {
       .map((rec) => {
         const convertedInvoice = invoices.find(
           (inv) =>
+            inv.docStatus !== "draft" &&
             inv.customerMobile === rec.customerMobile &&
             new Date(inv.invoiceDate).getTime() >= new Date(rec.createdAt).getTime() &&
             inv.items.some((it) => it.productId === rec.productId)

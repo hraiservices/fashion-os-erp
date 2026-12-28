@@ -13,7 +13,16 @@ interface QuickCreateItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   show: boolean;
+  /** Optional accent colour for the row's label + icon, kept on hover/focus too. */
+  accent?: "green";
 }
+
+// The base DropdownMenuItem forces every descendant to `text-accent-foreground` on focus/hover
+// (`focus:**:text-accent-foreground`), which would turn an accented row white the moment it's
+// hovered — so the accent re-asserts itself on the row and its icon for that state.
+const ACCENT_ROW: Record<NonNullable<QuickCreateItem["accent"]>, string> = {
+  green: "text-emerald-600 focus:text-emerald-600 dark:text-emerald-400 dark:focus:text-emerald-400",
+};
 
 interface QuickCreateGroup {
   label: string;
@@ -41,7 +50,7 @@ export function QuickCreateMenu() {
       label: "Orders & Sales",
       items: [
         { href: "/orders/new", label: "Order", icon: ClipboardList, show: !!user?.perms.addOrder },
-        { href: "/sales/invoices/new", label: "Invoice", icon: Receipt, show: !!user?.perms.manageSales },
+        { href: "/sales/invoices/new", label: "Invoice", icon: Receipt, show: !!user?.perms.manageSales, accent: "green" as const },
         { href: "/sales/quotations/new", label: "Quotation", icon: FileText, show: !!user?.perms.manageSales },
         { href: "/sales/recurring-invoices/new", label: "Recurring Invoice", icon: Repeat, show: !!user?.perms.manageSales },
         { href: "/payments/new", label: "Payment", icon: CreditCard, show: !!user?.perms.managePayments },
@@ -99,9 +108,9 @@ export function QuickCreateMenu() {
             // crashed this menu the instant it opened (every "+ New" group has its own label).
             <DropdownMenuGroup key={group.label} className="space-y-0.5">
               <DropdownMenuLabel className="px-1.5 uppercase tracking-wide">{group.label}</DropdownMenuLabel>
-              {group.items.map(({ href, label, icon: Icon }) => (
-                <DropdownMenuItem key={href} render={<Link href={href} />}>
-                  <Icon className="size-4 text-muted-foreground" /> {label}
+              {group.items.map(({ href, label, icon: Icon, accent }) => (
+                <DropdownMenuItem key={href} render={<Link href={href} />} className={accent ? ACCENT_ROW[accent] : undefined}>
+                  <Icon className={accent ? "size-4 text-current!" : "size-4 text-muted-foreground"} /> {label}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>

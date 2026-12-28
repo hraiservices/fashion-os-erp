@@ -37,7 +37,7 @@ export function TopExpensesWidget() {
     <Link href="/expenses" className="block rounded-xl border bg-card p-5 transition-colors hover:bg-muted/20">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-sm font-semibold">Top Expenses</h2>
-        <span className="text-xs text-muted-foreground">View all</span>
+        <span className="text-xs text-muted-foreground">All time · View all</span>
       </div>
       {topExp.length === 0 ? (
         <EmptyState icon={WalletDuotoneIcon} title="No expenses yet" className="border-0 py-8" />

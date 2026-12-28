@@ -20,13 +20,13 @@ export function ProfitOverviewChart({ data, chartKind }: { data: CombinedMonthSt
           <>
             <Bar dataKey="stitchingRevenue" name="Stitching Revenue" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={24} animationDuration={500} />
             <Bar dataKey="salesRevenue" name="Sales Revenue" fill="#8b5cf6" radius={[3, 3, 0, 0]} maxBarSize={24} animationDuration={500} />
-            <Bar dataKey="totalCost" name="Expenses" fill="#f97316" radius={[3, 3, 0, 0]} maxBarSize={24} animationDuration={500} />
+            <Bar dataKey="totalCost" name="Total Costs" fill="#f97316" radius={[3, 3, 0, 0]} maxBarSize={24} animationDuration={500} />
           </>
         ) : (
           <>
             <Line type="monotone" dataKey="stitchingRevenue" name="Stitching Revenue" stroke="#0ea5e9" strokeWidth={2} dot={{ r: 3 }} animationDuration={500} />
             <Line type="monotone" dataKey="salesRevenue" name="Sales Revenue" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 3 }} animationDuration={500} />
-            <Line type="monotone" dataKey="totalCost" name="Expenses" stroke="#f97316" strokeWidth={2} dot={{ r: 3 }} animationDuration={500} />
+            <Line type="monotone" dataKey="totalCost" name="Total Costs" stroke="#f97316" strokeWidth={2} dot={{ r: 3 }} animationDuration={500} />
           </>
         )}
         <Line type="monotone" dataKey="netProfit" name="Profit" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} animationDuration={500} />

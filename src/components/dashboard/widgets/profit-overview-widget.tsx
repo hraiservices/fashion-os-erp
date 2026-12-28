@@ -18,6 +18,7 @@ import { useAllPayslips } from "@/hooks/use-payroll";
 import { getCombinedDaily, getCombinedMonthly, type CombinedMonthStat } from "@/lib/combined-reports";
 import type { ChartRange } from "@/lib/period-buckets";
 import { Skeleton } from "@/components/ui/skeleton";
+import { inr } from "@/lib/format";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
 import { LegendDot, MoneyStat, useLiveRefresh } from "@/components/dashboard/widgets/chart-widget-kit";
 
@@ -84,6 +85,17 @@ export function ProfitOverviewWidget() {
   );
   const stitchingRevenueTotal = data.reduce((s, d) => s + d.stitchingRevenue, 0);
   const salesRevenueTotal = data.reduce((s, d) => s + d.salesRevenue, 0);
+  // `totals.cost` is the P&L's TOTAL cost (goods sold + raw materials + labour + shop expenses +
+  // stitching materials + paid payroll), not just the Expenses ledger — which is what the
+  // Expenses reports show. It used to be labelled plain "Expenses", so the two never matched.
+  // The parts are spelled out under the stats so the number reconciles to those reports.
+  const costParts = [
+    { label: "Purchases/COGS", value: data.reduce((s, d) => s + d.purchaseCost, 0) },
+    { label: "Labour", value: data.reduce((s, d) => s + d.laborCost, 0) },
+    { label: "Shop expenses", value: data.reduce((s, d) => s + d.expenseCost, 0) },
+    { label: "Stitching materials", value: data.reduce((s, d) => s + d.stitchingCost, 0) },
+    { label: "Payroll", value: data.reduce((s, d) => s + d.payrollCost, 0) },
+  ].filter((p) => p.value > 0);
 
   return (
     <section className="flex h-full flex-col gap-4 rounded-xl border bg-card p-5">
@@ -111,14 +123,25 @@ export function ProfitOverviewWidget() {
       <div className="flex flex-wrap gap-x-6 gap-y-3">
         <MoneyStat label="Stitching Revenue" value={stitchingRevenueTotal} color="var(--color-foreground)" />
         <MoneyStat label="Sales Revenue" value={salesRevenueTotal} color="var(--color-foreground)" />
-        <MoneyStat label="Expenses" value={totals.cost} color="#f97316" />
+        <MoneyStat label="Total Costs" value={totals.cost} color="#f97316" />
         <MoneyStat label="Profit" value={totals.profit} color={totals.profit >= 0 ? "#10b981" : "#ef4444"} />
       </div>
+
+      {costParts.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Total costs = {costParts.map((p, i) => (
+            <span key={p.label}>
+              {i > 0 && " + "}
+              {p.label} <span className="tabular-nums">{inr(p.value)}</span>
+            </span>
+          ))}
+        </p>
+      )}
 
       <div className="mb-1 flex flex-wrap items-center gap-4">
         <LegendDot color="#0ea5e9" label="Stitching Revenue" />
         <LegendDot color="#8b5cf6" label="Sales Revenue" />
-        <LegendDot color="#f97316" label="Expenses" />
+        <LegendDot color="#f97316" label="Total Costs" />
         <LegendDot color="#10b981" label="Profit" />
       </div>
 

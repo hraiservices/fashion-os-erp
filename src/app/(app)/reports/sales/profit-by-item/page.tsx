@@ -124,7 +124,7 @@ export default function ProfitByItemPage() {
         }
       />
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
         <StatCard label="Revenue" value={inr(totals.revenue)} icon={TrendUpDuotoneIcon} />
         <StatCard label="Cost" value={inr(totals.cost)} icon={TrendUpDuotoneIcon} />
         <StatCard

@@ -66,6 +66,17 @@ function ConfettiBurst() {
   );
 }
 
+/** Phone-width size for the headline figure. Cards are only ~half the screen wide there, so a
+ *  long amount (₹1,10,00,000) used to be cut off by `truncate` with an ellipsis — the one thing
+ *  a KPI tile must never hide. Longer figures step down a size so the whole number stays visible;
+ *  `sm:` and up keeps the large size, where cards are wide enough. */
+function valueSizeClass(value: string | number): string {
+  const len = String(value).length;
+  if (len > 11) return "text-base";
+  if (len > 9) return "text-xl";
+  return "text-2xl";
+}
+
 export function StatCard({
   label,
   value,
@@ -216,7 +227,7 @@ export function StatCard({
           <Icon className="relative z-10 size-4" />
         </span>
       </div>
-      <p className={cn("mt-2 truncate text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl", t.value)}>{displayValue}</p>
+      <p className={cn("mt-2 truncate font-semibold tabular-nums tracking-tight sm:text-3xl", valueSizeClass(displayValue), t.value)}>{displayValue}</p>
       {hint && <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p>}
       {delta && (
         <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">

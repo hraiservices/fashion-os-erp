@@ -42,7 +42,7 @@ export default function LeadPipelinePage() {
         <>
           <LeadTypeReportFilter types={meta?.leadTypes} value={typeFilter} onChange={setTypeFilter} />
           {d && (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
               <StatCard icon={UsersDuotoneIcon} label="Open leads" value={String(d.openCount)} />
               <StatCard icon={WalletDuotoneIcon} label="Open value" value={inr(d.openValue)} />
               <StatCard icon={ChartBarDuotoneIcon} label="Likely to close" value={inr(d.likelyValue)} />

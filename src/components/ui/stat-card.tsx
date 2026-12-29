@@ -6,6 +6,7 @@ import type { IconComponent } from "@/components/icons/duotone-icons";
 import { useAppSetting } from "@/hooks/use-app-setting";
 import { DEFAULT_DASHBOARD_FX, formatDisplayValue, parseDisplayValue, resolveDashboardFxColor, type DashboardFxConfig } from "@/lib/dashboard-fx";
 import { cn } from "@/lib/utils";
+import { FitStatValue } from "@/components/ui/fit-stat-value";
 
 /** Glanceable KPI tile. Tone conveys urgency without relying on colour alone (icon + label carry meaning too). */
 export type StatTone = "default" | "warning" | "danger" | "success";
@@ -216,7 +217,7 @@ export function StatCard({
           <Icon className="relative z-10 size-4" />
         </span>
       </div>
-      <p className={cn("mt-2 truncate text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl", t.value)}>{displayValue}</p>
+      <FitStatValue value={displayValue} className={cn("mt-2", t.value)} />
       {hint && <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p>}
       {delta && (
         <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">

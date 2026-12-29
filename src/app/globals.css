@@ -1331,3 +1331,20 @@ html.dark.fx-aurora body::before {
     transform: translateX(100%);
   }
 }
+/* Headline figures that fit their card (see FitStatValue). The box is a size container so `cqw`
+ * is the card's inner width; each digit is ~0.6em wide, so `width / (chars * 0.6)` is the largest
+ * font that still fits. Capped at the normal large size (1.5rem phone / 1.875rem sm+) and floored
+ * so it never becomes unreadable. Falls back to the plain capped size where `cqw` is unsupported. */
+.fit-stat-box {
+  container-type: inline-size;
+}
+.fit-stat {
+  --stat-max: 1.5rem;
+  font-size: var(--stat-max);
+  font-size: clamp(0.875rem, calc(100cqw / (var(--stat-n, 8) * 0.6)), var(--stat-max));
+}
+@media (min-width: 640px) {
+  .fit-stat {
+    --stat-max: 1.875rem;
+  }
+}

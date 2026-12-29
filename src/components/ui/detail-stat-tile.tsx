@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { FitStatValue } from "@/components/ui/fit-stat-value";
 
 /**
  * Zoho-style big-number stat tile for a detail page's summary row (customer/vendor/employee
@@ -23,15 +24,10 @@ export function DetailStatTile({
 }) {
   return (
     <div className="min-w-[9rem] flex-1 rounded-xl border bg-card px-4 py-3.5 sm:min-w-[10rem]">
-      <p
-        className={cn(
-          "truncate text-2xl font-bold tabular-nums",
-          tone === "due" && "text-red-600 dark:text-red-400",
-          tone === "good" && "text-emerald-600 dark:text-emerald-400"
-        )}
-      >
-        {value}
-      </p>
+      <FitStatValue
+        value={value}
+        className={cn("font-bold", tone === "due" && "text-red-600 dark:text-red-400", tone === "good" && "text-emerald-600 dark:text-emerald-400")}
+      />
       <p className="mt-0.5 truncate text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
     </div>
   );

@@ -12,6 +12,7 @@ import { istDateString } from "@/lib/ist-date";
 import { OPEN_STAGES } from "@/lib/lead-stages";
 import { computeProgress, monthRange, type LeadFact, type SaleFact, type SaleLine, type TargetDef } from "@/lib/targets";
 import { mapActivityRow, mapLeadRow, mapTargetRow, mapTaskRow, type LeadCustomerDto, type LeadDuplicateDto, type LeadDto, type StaffOption, type TargetDto, type TargetWithProgress, type TaskDto } from "@/lib/targets-types";
+import { orderCreditedTo } from "@/lib/sales-person";
 import { addDaysIso, bucketTasks, isOverdue, taskVisibleTo } from "@/lib/work-tasks";
 
 /**
@@ -80,23 +81,35 @@ export async function isActiveEmployee(db: SupabaseClient<Database>, id: string)
 // ── Facts: real orders and invoices turned into credited sales ────────────
 
 /**
- * Orders (credited via the lead they came from) and non-draft invoices (credited via
- * sales_person_id) dated inside [from, to], as plain facts for the engine in targets.ts.
+ * Live (not cancelled) orders and non-draft invoices dated inside [from, to], as plain facts for the engine in
+ * targets.ts. Both are credited to their `sales_person_id`; an order nobody was named on falls back to the owner
+ * of the lead it came from. A cancelled order is a void sale and counts for nobody.
  */
 export async function fetchSaleFacts(db: SupabaseClient<Database>, from: string, to: string, opts?: { lines?: boolean }): Promise<SaleFact[]> {
   // The garment / product lines are the heavy part of an order or invoice. They are only needed when a target counts
   // pieces or only certain products, so every other caller asks for the totals alone.
   const withLines = opts?.lines !== false;
   type Page<R> = PromiseLike<{ data: R[] | null; error: { message: string } | null }>;
-  type OrderRow = { id: string; in_date: string; total: number; garments?: unknown; lead_id: string | null };
+  type OrderRow = { id: string; in_date: string; total: number; garments?: unknown; lead_id: string | null; sales_person_id?: string | null };
   type InvoiceRow = { id: string; invoice_date: string; total: number; items?: unknown; doc_status: string; sales_person_id: string | null };
-  const [orders, invoices] = await Promise.all([
+  // orders.sales_person_id needs add_order_sales_person.sql; a shop that hasn't run it yet is read the old way (lead owner only).
+  const loadOrders = (withPerson: boolean) =>
     fetchAll<OrderRow>(
       (a, b) =>
-        (withLines
-          ? db.from("orders").select("id, in_date, total, garments, lead_id").gte("in_date", from).lte("in_date", to).order("id").range(a, b)
-          : db.from("orders").select("id, in_date, total, lead_id").gte("in_date", from).lte("in_date", to).order("id").range(a, b)) as unknown as Page<OrderRow>
-    ),
+        db
+          .from("orders")
+          .select(`id, in_date, total, ${withLines ? "garments, " : ""}lead_id${withPerson ? ", sales_person_id" : ""}`)
+          .is("cancelled_at", null)
+          .gte("in_date", from)
+          .lte("in_date", to)
+          .order("id")
+          .range(a, b) as unknown as Page<OrderRow>
+    );
+  const [orders, invoices] = await Promise.all([
+    loadOrders(true).catch((e: unknown) => {
+      if (e instanceof Error && /sales_person_id/.test(e.message)) return loadOrders(false);
+      throw e;
+    }),
     fetchAll<InvoiceRow>(
       (a, b) =>
         (withLines
@@ -105,7 +118,8 @@ export async function fetchSaleFacts(db: SupabaseClient<Database>, from: string,
     ),
   ]);
 
-  const leadIds = Array.from(new Set(orders.map((o) => o.lead_id).filter((x): x is string => !!x)));
+  // The lead owner only matters for an order with no sales person of its own.
+  const leadIds = Array.from(new Set(orders.filter((o) => !o.sales_person_id).map((o) => o.lead_id).filter((x): x is string => !!x)));
   const ownerByLead = new Map<string, string | null>();
   // In batches: one long `in (…)` list fails at the gateway, and every order from a lead would silently stop
   // counting towards its owner's target.
@@ -115,7 +129,7 @@ export async function fetchSaleFacts(db: SupabaseClient<Database>, from: string,
   for (const o of orders) {
     const garments = (Array.isArray(o.garments) ? o.garments : []) as { type?: string; no?: number; amount?: number }[];
     const lines: SaleLine[] = garments.map((g) => ({ garmentType: g.type || null, qty: g.no || 1, amount: Number(g.amount) || 0 }));
-    facts.push({ kind: "order", id: o.id, date: String(o.in_date).slice(0, 10), personId: o.lead_id ? ownerByLead.get(o.lead_id) ?? null : null, value: Number(o.total) || 0, lines });
+    facts.push({ kind: "order", id: o.id, date: String(o.in_date).slice(0, 10), personId: orderCreditedTo({ salesPersonId: o.sales_person_id, leadOwnerId: o.lead_id ? ownerByLead.get(o.lead_id) : null }), value: Number(o.total) || 0, lines });
   }
   for (const i of invoices) {
     if (["draft", "void", "cancelled"].includes(i.doc_status)) continue;

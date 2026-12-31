@@ -82,6 +82,8 @@ const patchSchema = z.object({
   measurementProfileId: z.string().optional(),
   measurementProfileName: z.string().optional(),
   measurementSaveMode: z.enum(["profile", "flat", "skip"]).optional().default("flat"),
+  /** Who made the sale (employee id; null = nobody). Omit to leave it as it is. */
+  salesPersonId: z.string().uuid().nullable().optional(),
 });
 
 /**
@@ -110,6 +112,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     patch.fabricCost = undefined;
     patch.otherCost = undefined;
     patch.expenses = undefined;
+  }
+
+  // Who the sale is credited to feeds sales targets and incentives, so a tailor can't reassign it.
+  if (user.role === "tailor") patch.salesPersonId = undefined;
+  if (patch.salesPersonId) {
+    const { data: emp } = await db.from("employees").select("id, active").eq("id", patch.salesPersonId).maybeSingle();
+    if (!emp?.active) return NextResponse.json({ error: "The chosen sales person isn't an active staff member" }, { status: 400 });
   }
 
   // Tailor payable is compensation data — a tailor role must never change their own pay, even
@@ -239,6 +248,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .update({ measurement_profile_id: patch.measurementProfileId || null, measurement_profile_name: patch.measurementProfileName || null })
       .eq("id", id);
     if (error) await logAction(supabase, user.email, `⚠️ Measurement profile label not saved for order ${id}`, id, error.message);
+  }
+
+  // Same reasoning as the profile label above: edit_order()'s signature predates sales_person_id, so it is
+  // written directly, only when the client sent it. Failing here costs only the attribution (and is
+  // what an un-migrated shop sees), never the edit that was just saved.
+  if (patch.salesPersonId !== undefined) {
+    const { error } = await db.from("orders").update({ sales_person_id: patch.salesPersonId }).eq("id", id);
+    if (error) await logAction(supabase, user.email, `⚠️ Sales person not saved for order ${id}`, id, error.message);
   }
 
   // Whole-array replace: delete then re-insert, mirroring how garments themselves are already

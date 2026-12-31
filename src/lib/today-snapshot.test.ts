@@ -50,6 +50,7 @@ function makeOrder(overrides: Partial<Order>): Order {
     createdAt: new Date().toISOString(),
     groupId: null,
     leadId: null,
+    salesPersonId: null,
     measurementProfileId: null,
     measurementProfileName: null,
     materials: [],

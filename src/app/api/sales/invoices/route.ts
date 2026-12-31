@@ -337,6 +337,7 @@ export async function POST(request: Request) {
   if (savedId && fd.salesPersonId !== undefined) {
     await db.from("sales_invoices").update({ sales_person_id: fd.salesPersonId }).eq("id", savedId);
   }
+  let creditedToLeadOwner = false;
   if (savedId && fd.leadId && !isEdit) {
     try {
       // Only a lead this user is allowed to work on in Targets can be won by their invoice (see the same check on orders).
@@ -359,7 +360,19 @@ export async function POST(request: Request) {
       // lead did count towards a leads_won target.
       if (linked?.length && fd.salesPersonId === undefined && leadRow.assigned_employee_id) {
         await db.from("sales_invoices").update({ sales_person_id: leadRow.assigned_employee_id }).eq("id", savedId);
+        creditedToLeadOwner = true;
       }
+    } catch {
+      /* attribution only — the invoice is already saved */
+    }
+  }
+
+  // A new invoice nobody was named on (POS checkouts, imports, a shop without the Targets module on
+  // the form) is credited to whoever recorded it, so a sale is only left unassigned on purpose.
+  if (savedId && !isEdit && fd.salesPersonId === undefined && !creditedToLeadOwner && user.employeeId) {
+    try {
+      const { data: emp } = await db.from("employees").select("id, active").eq("id", user.employeeId).maybeSingle();
+      if (emp?.active) await db.from("sales_invoices").update({ sales_person_id: emp.id }).eq("id", savedId);
     } catch {
       /* attribution only — the invoice is already saved */
     }

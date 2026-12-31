@@ -775,6 +775,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <Detail icon={User} label="Tailor" value={orderTailorLabel(order, tailorName) || "—"} />
           )}
           {order.bookingSource && <Detail icon={User} label="Booking source" value={order.bookingSource} />}
+          {order.salesPersonId && <Detail icon={User} label="Sales person" value={tailorName(order.salesPersonId)} />}
         </dl>
         <MaterialsPanel key={`${order.id}-${JSON.stringify(order.materials)}-${order.materialsNote}`} order={order} canEdit={!!user?.perms.editOrder} />
         {order.special && (

@@ -349,6 +349,7 @@ export interface Database {
           paid_by_payroll_run_id: string | null;
           group_id: string | null;
           lead_id: string | null;
+          sales_person_id: string | null;
           measurement_profile_id: string | null;
           measurement_profile_name: string | null;
           materials: Json;

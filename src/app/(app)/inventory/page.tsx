@@ -24,7 +24,10 @@ export default function InventoryOverviewPage() {
   const lowStockCount = lowStockMaterials.length + lowStockProducts.length;
 
   const rawMaterialValue = useMemo(() => (rawMaterials || []).reduce((s, m) => s + m.stockQty * m.costPerUnit, 0), [rawMaterials]);
-  const finishedGoodsValue = useMemo(() => (products || []).reduce((s, p) => s + p.stockQty * p.sellingPrice, 0), [products]);
+  // Cost basis (what the stock cost you), the same figure the dashboard "Inventory Value" card and
+  // Reports → Inventory Valuation show. This used to multiply by selling price, so the Inventory page
+  // showed the retail figure (e.g. ₹3,46,125) under the same label as the cost figure (₹1,82,138).
+  const finishedGoodsValue = useMemo(() => (products || []).reduce((s, p) => s + p.stockQty * p.costPrice, 0), [products]);
 
   if (isLoading) {
     return (
@@ -46,7 +49,7 @@ export default function InventoryOverviewPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label="Raw Materials" value={rawMaterials?.length ?? 0} icon={Package} href="/inventory/raw-materials" />
         <StatCard label="Products" value={products?.length ?? 0} icon={ShoppingBagDuotoneIcon} href="/inventory/products" />
-        <StatCard label="Inventory Value" value={inr(rawMaterialValue + finishedGoodsValue)} icon={Boxes} />
+        <StatCard label="Inventory Value (cost)" value={inr(rawMaterialValue + finishedGoodsValue)} icon={Boxes} />
         <StatCard label="Low Stock Items" value={lowStockCount} icon={WarningDuotoneIcon} tone={lowStockCount > 0 ? "warning" : "default"} />
       </div>
 

@@ -110,13 +110,13 @@ export default function TodayDeliverablesPage() {
   return (
     <ReportShell
       title="Today Deliverables"
-      description={`${due.length} order(s) due in the selected range, plus ${overdue.length} overdue`}
+      description={`${due.length} order(s) due in the selected range, plus ${overdue.length} already past their delivery date`}
       actions={
         <ReportActionsMenu
           rows={[...sortedOverdue, ...sortedDue].map((o) => ({ Order: o.id, Customer: o.name, Mobile: o.mobile, Stage: STAGE_META[o.status as keyof typeof STAGE_META]?.label || o.status, Delivery: fmtDate(o.deliveryDate), Balance: o.balance }))}
           filename="today-deliverables"
           title="Today Deliverables"
-          summaryLines={[`Due: ${due.length}`, `Overdue: ${overdue.length}`, `Total balance due: ${inr(dueBalance + overdueBalance)}`]}
+          summaryLines={[`Due: ${due.length}`, `Past delivery date: ${overdue.length}`, `Total balance due: ${inr(dueBalance + overdueBalance)}`]}
         />
       }
     >
@@ -146,7 +146,7 @@ export default function TodayDeliverablesPage() {
 
       {overdue.length > 0 && (
         <div className="space-y-2">
-          <h2 className="text-sm font-semibold text-destructive">Overdue ({overdue.length})</h2>
+          <h2 className="text-sm font-semibold text-destructive">Past delivery date ({overdue.length})</h2>
           <div className="hidden sm:block">
             <ReportTable>
               <thead className="border-b bg-muted/40">

@@ -18,6 +18,10 @@ export type Sort = "newest" | "oldest";
 
 export type OrderTypeFilter = "all" | "new" | "alteration";
 
+/** Cancelled orders are void and excluded from every figure (cards, reports), so the list hides
+ *  them by default — that way the stage cards and the list they link to show the same orders. */
+export type CancelledFilter = "hide" | "show" | "only";
+
 export interface FilterState {
   tailor: string;
   stage: string;
@@ -27,6 +31,7 @@ export interface FilterState {
   customFrom: string;
   customTo: string;
   orderType: OrderTypeFilter;
+  cancelled: CancelledFilter;
 }
 
 export const EMPTY_FILTERS: FilterState = {
@@ -38,7 +43,15 @@ export const EMPTY_FILTERS: FilterState = {
   customFrom: "",
   customTo: "",
   orderType: "all",
+  cancelled: "hide",
 };
+
+/** True when `o` passes the cancelled filter (undefined = a saved view from before it existed). */
+export function matchesCancelledFilter(o: { cancelledAt?: string | null }, mode: CancelledFilter | undefined): boolean {
+  const m = mode ?? "hide";
+  if (m === "show") return true;
+  return m === "only" ? !!o.cancelledAt : !o.cancelledAt;
+}
 
 export function activeFilterCount(f: FilterState): number {
   let n = 0;
@@ -47,6 +60,7 @@ export function activeFilterCount(f: FilterState): number {
   if (f.priority !== "all") n++;
   if (f.datePreset !== "all") n++;
   if (f.orderType !== "all") n++;
+  if (f.cancelled && f.cancelled !== "hide") n++;
   return n;
 }
 
@@ -63,11 +77,18 @@ const ORDER_TYPE_LABEL: Record<OrderTypeFilter, string> = {
   alteration: "Alterations",
 };
 
+const CANCELLED_LABEL: Record<CancelledFilter, string> = {
+  hide: "Hide cancelled",
+  show: "Show cancelled",
+  only: "Cancelled only",
+};
+
 // Base UI's SelectValue renders the raw stored value unless given a formatter, which
 // would surface "all" / "received" instead of "All stages" / "Received".
 const tailorLabel = (v: unknown) => (v === "all" ? "All tailors" : String(v ?? ""));
 const stageLabel = (v: unknown) => (v === "all" ? "All stages" : (STAGE_META[v as Stage]?.label ?? String(v ?? "")));
 const priorityLabel = (v: unknown) => PRIORITY_LABEL[v as Priority] ?? String(v ?? "");
+const cancelledLabel = (v: unknown) => CANCELLED_LABEL[v as CancelledFilter] ?? String(v ?? "");
 const orderTypeLabel = (v: unknown) => ORDER_TYPE_LABEL[v as OrderTypeFilter] ?? String(v ?? "");
 
 function TailorSelect({ value, onChange, tailors }: { value: string; onChange: (v: string) => void; tailors: { id: string; name: string }[] }) {
@@ -117,6 +138,23 @@ function PrioritySelect({ value, onChange }: { value: Priority; onChange: (v: Pr
         {(Object.keys(PRIORITY_LABEL) as Priority[]).map((p) => (
           <SelectItem key={p} value={p}>
             {PRIORITY_LABEL[p]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function CancelledSelect({ value, onChange }: { value: CancelledFilter; onChange: (v: CancelledFilter) => void }) {
+  return (
+    <Select value={value} onValueChange={(v) => v && onChange(v as CancelledFilter)}>
+      <SelectTrigger className="h-10 w-full">
+        <SelectValue>{cancelledLabel}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {(Object.keys(CANCELLED_LABEL) as CancelledFilter[]).map((c) => (
+          <SelectItem key={c} value={c}>
+            {CANCELLED_LABEL[c]}
           </SelectItem>
         ))}
       </SelectContent>
@@ -218,6 +256,10 @@ function FilterFields({ value, set, tailors }: { value: FilterState; set: (patch
       <div className="space-y-1.5">
         <Label className="text-sm font-bold">Order type</Label>
         <OrderTypeSelect value={value.orderType} onChange={(v) => set({ orderType: v })} />
+      </div>
+      <div className="space-y-1.5">
+        <Label className="text-sm font-bold">Cancelled orders</Label>
+        <CancelledSelect value={value.cancelled ?? "hide"} onChange={(v) => set({ cancelled: v })} />
       </div>
       <div className="space-y-1.5">
         <Label className="text-sm font-bold">Order date</Label>

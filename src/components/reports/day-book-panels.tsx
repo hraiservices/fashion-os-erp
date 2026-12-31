@@ -318,7 +318,7 @@ export function DeliveriesCard({ board, isToday }: { board: DeliveryBoard; isTod
       </div>
       <div className={cn("grid gap-4", isToday ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         <DeliveryList icon={CalendarClock} title="Due this day" items={board.dueToday} empty="Nothing due" sortByBalance />
-        {isToday && <DeliveryList icon={Siren} title="Overdue" items={board.overdue} totalCount={board.overdueTotalCount} tone="danger" empty="Nothing overdue" />}
+        {isToday && <DeliveryList icon={Siren} title="Past delivery date" items={board.overdue} totalCount={board.overdueTotalCount} tone="danger" empty="Nothing past its delivery date" />}
         <DeliveryList icon={PackageCheck} title="Delivered" items={board.deliveredToday} empty="No deliveries" sortByBalance />
       </div>
     </ReportCard>

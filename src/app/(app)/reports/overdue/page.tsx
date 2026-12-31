@@ -110,7 +110,7 @@ export default function OverdueOrdersPage() {
 
   return (
     <ReportShell
-      title="Overdue Orders"
+      title="Overdue in Production"
       description="Still in production past the promised delivery date — worst delays first"
       actions={
         <ReportActionsMenu
@@ -126,8 +126,8 @@ export default function OverdueOrdersPage() {
             Balance: o.balance,
           }))}
           filename="overdue-orders"
-          title="Overdue Orders"
-          summaryLines={[`Overdue orders: ${overdue.length}`, `Worst delay: ${worstDaysLate} day${worstDaysLate === 1 ? "" : "s"}`]}
+          title="Overdue in Production"
+          summaryLines={[`Overdue in production: ${overdue.length}`, `Worst delay: ${worstDaysLate} day${worstDaysLate === 1 ? "" : "s"}`]}
         />
       }
     >
@@ -136,7 +136,7 @@ export default function OverdueOrdersPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatCard label="Overdue orders" value={overdue.length} icon={WarningDuotoneIcon} tone="danger" />
+            <StatCard label="Overdue in production" value={overdue.length} icon={WarningDuotoneIcon} tone="danger" />
             <StatCard label="Worst delay" value={`${worstDaysLate} day${worstDaysLate === 1 ? "" : "s"}`} icon={WarningDuotoneIcon} tone="danger" />
             {byStage.map((s) => (
               <StatCard key={s.stage} label={`Stuck in ${s.label}`} value={s.count} icon={WarningDuotoneIcon} />
@@ -145,7 +145,7 @@ export default function OverdueOrdersPage() {
 
           {bySeverity.length > 0 && (
             <ReportCard className="p-4">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Overdue orders by how late they are</p>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Orders overdue in production, by how late they are</p>
               <div className="h-52">
                 <LiteChartGate>{!lite && <OverdueChart data={bySeverity} />}</LiteChartGate>
               </div>

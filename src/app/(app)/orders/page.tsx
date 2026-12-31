@@ -25,7 +25,7 @@ import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { useQueryClient } from "@tanstack/react-query";
 import { KanbanBoard } from "@/components/orders/kanban-board";
 import { OrdersList } from "@/components/orders/orders-list";
-import { OrderFilters, EMPTY_FILTERS, type FilterState } from "@/components/orders/order-filters";
+import { OrderFilters, EMPTY_FILTERS, matchesCancelledFilter, type FilterState } from "@/components/orders/order-filters";
 import { OrderStatusCards } from "@/components/orders/order-status-cards";
 import { PaymentModal } from "@/components/orders/payment-modal";
 import type { Order } from "@/lib/types";
@@ -254,6 +254,7 @@ function OrdersContent() {
     if (filters.tailor !== "all") list = list.filter((o) => o.tailor === filters.tailor);
     if (filters.stage !== "all") list = list.filter((o) => o.status === filters.stage);
     if (filters.orderType !== "all") list = list.filter((o) => o.orderType === filters.orderType);
+    list = list.filter((o) => matchesCancelledFilter(o, filters.cancelled));
 
     if (filters.priority !== "all") {
       list = list.filter((o) => {
@@ -338,6 +339,7 @@ function OrdersContent() {
     if (filters.tailor !== "all") list = list.filter((o) => o.tailor === filters.tailor);
     if (filters.stage !== "all") list = list.filter((o) => o.status === filters.stage);
     if (filters.orderType !== "all") list = list.filter((o) => o.orderType === filters.orderType);
+    list = list.filter((o) => matchesCancelledFilter(o, filters.cancelled));
 
     if (filters.priority !== "all") {
       list = list.filter((o) => {
@@ -361,7 +363,7 @@ function OrdersContent() {
 
   function applyView(v: OrdersViewFilters) {
     setSearch(v.search);
-    setFilters(v.filters);
+    setFilters({ ...EMPTY_FILTERS, ...v.filters });
   }
 
   async function bulkDeleteOrders() {

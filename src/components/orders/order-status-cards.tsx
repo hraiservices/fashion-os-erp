@@ -31,7 +31,7 @@ interface CardDef {
 
 const CARDS: CardDef[] = [
   { key: "dueToday", label: "Due Today", icon: CalendarClock, href: "/reports/today-deliverables", border: "border-l-amber-400", iconClass: "text-amber-500" },
-  { key: "overdue", label: "Overdue", icon: AlertTriangle, href: "/reports/overdue", border: "border-l-red-500", iconClass: "text-red-500" },
+  { key: "overdue", label: "Overdue in production", icon: AlertTriangle, href: "/reports/overdue", border: "border-l-red-500", iconClass: "text-red-500" },
   { key: "received", label: "Received", icon: Inbox, href: "/orders?stage=received", border: "border-l-slate-400", iconClass: "text-slate-500" },
   { key: "cutting", label: "Cutting", icon: Scissors, href: "/orders?stage=cutting", border: "border-l-indigo-400", iconClass: "text-indigo-500" },
   { key: "stitching", label: "Stitching", icon: Shirt, href: "/orders?stage=stitching", border: "border-l-blue-400", iconClass: "text-blue-500" },
@@ -86,7 +86,7 @@ export function OrderStatusCards({ orders }: { orders: OrderLight[] }) {
               <p className="text-2xl font-bold tabular-nums tracking-tight">{counts[c.key]}</p>
               <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <c.icon className={cn("size-3.5 shrink-0", c.iconClass)} />
-                <span className="truncate">{c.label}</span>
+                <span className="leading-tight">{c.label}</span>
               </p>
             </Link>
           ))}

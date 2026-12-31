@@ -131,4 +131,13 @@ describe("computeTodaySnapshot", () => {
     const snap = computeTodaySnapshot([], orderPayments, salesPayments);
     expect(snap.collectedToday).toBe(0);
   });
+
+  it("ignores cancelled orders — their due date and unpaid balance are not owed", () => {
+    const live = makeOrder({ id: "SOR-LIVE", deliveryDate: daysFromToday(0), total: 1000, advance: 0, balance: 1000 });
+    const voided = makeOrder({ id: "SOR-VOID", deliveryDate: daysFromToday(-1), total: 5000, advance: 0, balance: 5000, cancelledAt: new Date().toISOString() });
+    const snap = computeTodaySnapshot([live, voided], [], []);
+    expect(snap.dueToday.map((o) => o.id)).toEqual(["SOR-LIVE"]);
+    expect(snap.pendingCount).toBe(1);
+    expect(snap.pendingTotal).toBe(1000);
+  });
 });

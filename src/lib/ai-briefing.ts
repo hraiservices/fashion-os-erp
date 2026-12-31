@@ -63,7 +63,7 @@ export async function buildBriefingSummary(supabase: SupabaseClient<Database>): 
   let newLeadsToday = 0;
   try {
     const [openOrdersRes, leadsRes, followUpsRes] = await Promise.all([
-      supabase.from("orders").select("id, name, status, delivery_date").in("status", ["received", "cutting", "stitching", "finishing", "ready"]).lte("delivery_date", addDaysIso(today, 10)).limit(500),
+      supabase.from("orders").select("id, name, status, delivery_date").is("cancelled_at", null).in("status", ["received", "cutting", "stitching", "finishing", "ready"]).lte("delivery_date", addDaysIso(today, 10)).limit(500),
       supabase.from("leads").select("stage, updated_at, created_at").limit(5000),
       supabase.from("work_tasks").select("id").eq("link_type", "lead").not("status", "in", "(done,cancelled)").lte("due_date", today).limit(1000),
     ]);

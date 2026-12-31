@@ -28,6 +28,7 @@ async function fetchUrgentOrdersSummary(): Promise<UrgentOrderSummary[]> {
   const { data, error } = await supabase
     .from("orders")
     .select("id, name, status, delivery_date, created_at")
+    .is("cancelled_at", null)
     .order("created_at", { ascending: false })
     .limit(SAFETY_LIMIT);
   if (error) throw error;

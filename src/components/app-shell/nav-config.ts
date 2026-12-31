@@ -123,7 +123,7 @@ export const REPORTS_GROUP: NavGroup = {
     { href: "/reports/collections", label: "Collections" },
     { href: "/reports/aging", label: "Balance Aging" },
     { href: "/reports/pending-orders", label: "Pending Orders" },
-    { href: "/reports/overdue", label: "Overdue Orders" },
+    { href: "/reports/overdue", label: "Overdue in Production" },
     { href: "/reports/ready-uncollected", label: "Ready & Uncollected" },
     { href: "/reports/today-deliverables", label: "Today Deliverables" },
     { href: "/reports/rework-rate", label: "Rework Rate" },

@@ -23,7 +23,7 @@ export function OverdueOrdersWidget() {
     <section className="flex h-full flex-col gap-3 rounded-xl border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold">Overdue Orders</h2>
+          <h2 className="text-sm font-semibold">Overdue in Production</h2>
           {overdue.length > 0 && (
             <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-950 dark:text-red-300">
               {overdue.length}

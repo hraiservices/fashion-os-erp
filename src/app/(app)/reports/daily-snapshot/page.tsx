@@ -179,9 +179,11 @@ function SnapshotContent() {
       revenue: productSales.revenue + orders.revenue,
       profit: Math.round((productSales.profit + orders.profit) * 100) / 100,
       vendorPayable: productSales.vendorPayable + orders.vendorPayable,
-      netProfit: Math.round((productSales.profit + orders.profit - productSales.vendorPayable - orders.vendorPayable) * 100) / 100,
+      // The Combined section shows an Expense card, so Net Profit has to take it off — it used to
+      // stop at Profit − Vendor Payable, leaving the day's shop expenses out of the "net" figure.
+      netProfit: Math.round((productSales.profit + orders.profit - productSales.vendorPayable - orders.vendorPayable - (todayBucket?.expenseCost || 0)) * 100) / 100,
     }),
-    [productSales, orders]
+    [productSales, orders, todayBucket]
   );
 
   if (isLoading) return <Skeleton className="h-64 w-full" />;
@@ -216,7 +218,13 @@ function Section({
         <StatCard label="Profit" value={inr(totals.profit)} icon={TrendingUp} tone={totals.profit >= 0 ? "success" : "danger"} />
         {expense !== undefined && <StatCard label="Expense" value={inr(expense)} icon={Wallet} tone="warning" />}
         <StatCard label="Vendor Payable" value={inr(totals.vendorPayable)} icon={Truck} tone={totals.vendorPayable > 0 ? "warning" : "default"} />
-        <StatCard label="Net Profit" value={inr(totals.netProfit)} icon={Landmark} tone={totals.netProfit >= 0 ? "success" : "danger"} />
+        <StatCard
+          label="Net Profit"
+          value={inr(totals.netProfit)}
+          hint={expense !== undefined ? "Profit − Vendor Payable − Expense" : "Profit − Vendor Payable"}
+          icon={Landmark}
+          tone={totals.netProfit >= 0 ? "success" : "danger"}
+        />
       </div>
     </div>
   );

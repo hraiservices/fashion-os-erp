@@ -12,7 +12,7 @@ import { inr, fmtDateShort } from "@/lib/format";
 import { MaterialBadge, showMaterialBadge } from "@/components/orders/material-badge";
 import { cn } from "@/lib/utils";
 import { deliveryTarget, formatCountdownDHM, useCountdownNow } from "@/lib/delivery-countdown";
-import { StageBadge, DueBadge, MoveToStageLabel } from "@/components/orders/stage-badge";
+import { StageBadge, DueBadge, CancelledBadge, MoveToStageLabel } from "@/components/orders/stage-badge";
 import { AlterationBadge, ReworkBadge, DeleteOrderButton, GroupBadge } from "@/components/orders/order-card";
 import { Button } from "@/components/ui/button";
 import { BalanceDue } from "@/components/ui/money-text";
@@ -56,7 +56,7 @@ interface TableRowProps extends RowProps {
  * per-second precision. Orders already delivered/paid have nothing left to count down to. */
 function DeliveryCountdown({ order }: { order: Order }) {
   const now = useCountdownNow();
-  if (!order.deliveryDate || order.status === "delivered" || order.status === "payment") return null;
+  if (order.cancelledAt || !order.deliveryDate || order.status === "delivered" || order.status === "payment") return null;
   const { text, overdue } = formatCountdownDHM(deliveryTarget(order.deliveryDate, order.deliveryTime) - now);
   return (
     <p className="font-mono text-sm font-semibold tabular-nums text-red-600 dark:text-red-400">
@@ -171,6 +171,7 @@ export function OrderCardRow(props: RowProps) {
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <StageBadge stage={order.status} />
+          {order.cancelledAt && <CancelledBadge />}
           {order.orderType === "alteration" && <AlterationBadge />}
           {order.reworkFlag && <ReworkBadge />}
           <GroupBadge size={groupSize} groupTotal={groupTotal} />
@@ -267,6 +268,7 @@ export function OrderTableRow(props: TableRowProps) {
         <td className="px-2.5 py-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <StageBadge stage={order.status} />
+            {order.cancelledAt && <CancelledBadge />}
             {order.orderType === "alteration" && <AlterationBadge />}
             {order.reworkFlag && <ReworkBadge />}
             <GroupBadge size={groupSize} groupTotal={groupTotal} />

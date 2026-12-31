@@ -22,7 +22,10 @@ export function buildInvoicePaymentRows(
     const inv = invoiceByIdMap.get(p.invoiceId);
     return {
       id: `inv-${p.id}`,
-      date: p.createdAt,
+      // The payment's own (business) date — what Payment Methods, Today's snapshot and the Sales
+      // Payments page all use — not created_at, so a payment entered late for an earlier date lands
+      // in the same period on every report instead of a different one on this report.
+      date: p.date || p.createdAt,
       source: "invoice",
       customerName: inv?.customerName || "",
       customerMobile: p.customerMobile,

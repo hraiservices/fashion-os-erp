@@ -251,7 +251,7 @@ export interface PipelineVelocityBucket {
  *  not per-tailor — how the whole shop's pipeline speed is moving, bucket to bucket. */
 export function getPipelineVelocity(orders: OrderLight[], buckets: { key: string; label: string }[]): PipelineVelocityBucket[] {
   return buckets.map(({ key, label }) => {
-    const bucketOrders = orders.filter((o) => o.inDate?.startsWith(key));
+    const bucketOrders = orders.filter((o) => isLive(o) && o.inDate?.startsWith(key));
     const days: number[] = [];
     let onTime = 0;
     let withPromise = 0;
@@ -294,7 +294,7 @@ export interface TailorPerformanceStat {
 export function getTailorPerformance(orders: OrderLight[]): TailorPerformanceStat[] {
   const byTailor = new Map<string, { count: number; revenue: number; days: number[]; reworkCount: number }>();
   for (const o of orders) {
-    if (!o.tailor) continue;
+    if (!o.tailor || !isLive(o)) continue;
     const b = byTailor.get(o.tailor) || { count: 0, revenue: 0, days: [], reworkCount: 0 };
     b.count += 1;
     b.revenue += o.total || 0;
@@ -652,10 +652,19 @@ export function getCustomGarmentRevenue(orders: Order[]): GarmentRevRow[] {
   return Object.values(breakdown).sort((a, b) => b.revenue - a.revenue);
 }
 
+/** A cancelled order is void (cancelled_at IS NOT NULL — see add_order_cancellation.sql): it is
+ *  not in production, not late, not owed and not collectable. useReportsData already drops them
+ *  before calling anything below, but the dashboard widgets and the Orders pipeline cards feed
+ *  these functions the raw useOrdersLight() list, so each one also excludes them itself — the
+ *  report and the card that mirrors it can't disagree about a voided order. */
+function isLive(o: { cancelledAt?: string | null }): boolean {
+  return !o.cancelledAt;
+}
+
 /** ReportsView's `pending` memo, ~line 8042. */
 export function getPendingOrders(orders: Order[]): Order[] {
   return orders
-    .filter((o) => o.status !== "delivered" && o.status !== "payment")
+    .filter((o) => isLive(o) && o.status !== "delivered" && o.status !== "payment")
     .sort((a, b) => new Date(a.deliveryDate).getTime() - new Date(b.deliveryDate).getTime());
 }
 
@@ -719,7 +728,7 @@ export interface ReadyUncollectedRow extends OrderLight {
  *  are excluded rather than shown with a misleading 0-day wait. */
 export function getReadyUncollected(orders: OrderLight[]): ReadyUncollectedRow[] {
   return orders
-    .filter((o) => o.status === "ready" && o.readyAt)
+    .filter((o) => isLive(o) && o.status === "ready" && o.readyAt)
     .map((o) => ({ ...o, daysWaiting: Math.max(0, Math.floor((Date.now() - new Date(o.readyAt!).getTime()) / 86400000)) }))
     .sort((a, b) => b.daysWaiting - a.daysWaiting);
 }
@@ -729,7 +738,7 @@ export function getReadyUncollected(orders: OrderLight[]): ReadyUncollectedRow[]
  *  add_atomic_order_payment.sql), so any order still sitting at "delivered" is, by definition,
  *  collected but unpaid. Sorted biggest balance first — the ones most worth a reminder call. */
 export function getDeliveredUnpaid(orders: OrderLight[]): OrderLight[] {
-  return orders.filter((o) => o.status === "delivered" && o.balance > 0).sort((a, b) => b.balance - a.balance);
+  return orders.filter((o) => isLive(o) && o.status === "delivered" && o.balance > 0).sort((a, b) => b.balance - a.balance);
 }
 
 export interface OverdueInProductionRow extends OrderLight {
@@ -747,7 +756,7 @@ const PRE_READY_STAGES = new Set(["received", "cutting", "stitching", "finishing
  *  than shown as falsely overdue, same reasoning as dueBadge(). */
 export function getOverdueInProduction(orders: OrderLight[]): OverdueInProductionRow[] {
   return orders
-    .filter((o) => PRE_READY_STAGES.has(o.status) && o.deliveryDate && daysLeft(o.deliveryDate) < 0)
+    .filter((o) => isLive(o) && PRE_READY_STAGES.has(o.status) && o.deliveryDate && daysLeft(o.deliveryDate) < 0)
     .map((o) => ({ ...o, daysLate: Math.abs(daysLeft(o.deliveryDate)) }))
     .sort((a, b) => b.daysLate - a.daysLate);
 }
@@ -779,6 +788,7 @@ export function getOrderStatusCounts(orders: OrderLight[]): OrderStatusCounts {
   let delivered = 0;
 
   for (const o of orders) {
+    if (!isLive(o)) continue;
     if (o.status === "delivered" || o.status === "payment") delivered++;
     else if (o.status === "received") received++;
     else if (o.status === "cutting") cutting++;

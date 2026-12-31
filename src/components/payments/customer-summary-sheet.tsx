@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import { useCustomerProfiles } from "@/hooks/use-customer-profiles";
 import { useCustomerCredit } from "@/hooks/use-customer-credit";
-import { sumOrdersOutstanding } from "@/lib/balances";
+import { sumOrdersOutstanding, sumInvoicesOutstanding } from "@/lib/balances";
 import { useSalesInvoices } from "@/hooks/use-sales-invoices";
 import { inr } from "@/lib/format";
 
@@ -20,7 +20,7 @@ export function CustomerSummarySheet({ mobile, open, onOpenChange }: { mobile: s
 
   const customer = profiles.find((c) => c.mobile === mobile);
   const orderDue = customer ? sumOrdersOutstanding(customer.orders) : 0;
-  const invoiceDue = (allInvoices || []).filter((i) => i.customerMobile === mobile).reduce((s, i) => s + i.balance, 0);
+  const invoiceDue = sumInvoicesOutstanding((allInvoices || []).filter((i) => i.customerMobile === mobile));
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

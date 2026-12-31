@@ -1,5 +1,6 @@
 "use client";
 
+import { isInvoiceOutstanding } from "@/lib/balances";
 import { DateText } from "@/components/ui/date-text";
 import { use, useState } from "react";
 import Link from "next/link";
@@ -41,7 +42,7 @@ export default function RecordSalesPaymentPage({ params }: { params: Promise<{ i
   const amountValue = amount ?? (invoice ? String(invoice.balance || "") : "");
 
   const otherDueInvoices = (allInvoices || []).filter(
-    (i) => i.id !== id && i.customerMobile === invoice?.customerMobile && i.balance > 0
+    (i) => i.id !== id && i.customerMobile === invoice?.customerMobile && isInvoiceOutstanding(i)
   );
   const otherDueTotal = otherDueInvoices.reduce((sum, i) => sum + i.balance, 0);
 

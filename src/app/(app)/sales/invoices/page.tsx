@@ -1,5 +1,6 @@
 "use client";
 
+import { getInvoiceOutstanding } from "@/lib/balances";
 import { DateText } from "@/components/ui/date-text";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -183,14 +184,17 @@ export default function SalesInvoicesPage() {
     let overdue = 0;
 
     list.forEach((inv) => {
-      if (inv.balance <= 0) return;
-      totalOutstanding += inv.balance;
+      // Issued invoices only — a draft owes nothing yet, so it isn't "outstanding" (same rule as
+      // the dashboard Sales Dues card and every report, via balances.ts).
+      const owed = getInvoiceOutstanding(inv);
+      if (owed <= 0) return;
+      totalOutstanding += owed;
       if (!inv.dueDate) return;
       const due = new Date(inv.dueDate);
       due.setHours(0, 0, 0, 0);
-      if (due.getTime() < today.getTime()) overdue += inv.balance;
-      else if (due.getTime() === today.getTime()) dueToday += inv.balance;
-      else if (due.getTime() <= in30.getTime()) dueWithin30 += inv.balance;
+      if (due.getTime() < today.getTime()) overdue += owed;
+      else if (due.getTime() === today.getTime()) dueToday += owed;
+      else if (due.getTime() <= in30.getTime()) dueWithin30 += owed;
     });
 
     const avgDaysToPay = avgDaysToGetPaid(list);

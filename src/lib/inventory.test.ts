@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildStockMap, stockKey, isLowStock, estimateReorder, type LedgerRow } from "@/lib/inventory";
+import { buildStockMap, stockKey, isLowStock, estimateReorder, stockValue, type LedgerRow } from "@/lib/inventory";
 
 describe("buildStockMap", () => {
   it("keys stock by item_type:item_id so a raw_material and a product with the same id never collide", () => {
@@ -57,5 +57,15 @@ describe("estimateReorder", () => {
     const est = estimateReorder(2, 300, 30);
     expect(est.dailyRate).toBe(10);
     expect(est.daysUntilEmpty).toBe(0);
+  });
+});
+
+describe("stockValue", () => {
+  it("values stock on hand at the unit price", () => {
+    expect(stockValue(13, 1528)).toBe(19864);
+  });
+  it("counts negative (oversold) stock as zero instead of subtracting from the total", () => {
+    expect(stockValue(-3, 1000)).toBe(0);
+    expect(stockValue(0, 1000)).toBe(0);
   });
 });

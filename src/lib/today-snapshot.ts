@@ -28,7 +28,8 @@ export function computeTodaySnapshot(orders: OrderLight[], orderPayments: OrderP
   let pendingTotal = 0;
 
   for (const o of orders) {
-    if (o.status === "delivered" || o.status === "payment" || !o.deliveryDate) continue;
+    // A cancelled order is void: not due, and its unpaid balance is not owed.
+    if (o.cancelledAt || o.status === "delivered" || o.status === "payment" || !o.deliveryDate) continue;
     const d = daysLeft(o.deliveryDate);
     if (d === 0) dueToday.push({ id: o.id, name: o.name, balance: o.balance });
     if (d <= 0 && o.balance > 0) {

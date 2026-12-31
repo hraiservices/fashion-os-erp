@@ -46,6 +46,14 @@ export function stockKey(itemType: ItemType, itemId: string): string {
   return `${itemType}:${itemId}`;
 }
 
+/** Value of stock on hand at a per-unit price. Negative stock (oversold / a sale recorded before
+ *  the purchase was entered) is not an asset, so it counts as zero rather than subtracting from
+ *  the total — the same way the Aging Inventory report's ledger replay already treats it, which
+ *  keeps every "Inventory Value" figure in the app on one definition. */
+export function stockValue(stockQty: number, unitPrice: number): number {
+  return Math.max(0, stockQty) * unitPrice;
+}
+
 export function isLowStock(stockQty: number, lowStockAlert: number): boolean {
   return lowStockAlert > 0 && stockQty <= lowStockAlert;
 }

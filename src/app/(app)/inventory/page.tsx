@@ -6,7 +6,7 @@ import { Package, Boxes } from "lucide-react";
 import { ShoppingBagDuotoneIcon, WarningDuotoneIcon } from "@/components/icons/duotone-icons";
 import { useRawMaterials } from "@/hooks/use-raw-materials";
 import { useProducts } from "@/hooks/use-products";
-import { isLowStock } from "@/lib/inventory";
+import { isLowStock, stockValue } from "@/lib/inventory";
 import { inr } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
@@ -23,11 +23,11 @@ export default function InventoryOverviewPage() {
   const lowStockProducts = useMemo(() => (products || []).filter((p) => isLowStock(p.stockQty, p.lowStockAlert)), [products]);
   const lowStockCount = lowStockMaterials.length + lowStockProducts.length;
 
-  const rawMaterialValue = useMemo(() => (rawMaterials || []).reduce((s, m) => s + m.stockQty * m.costPerUnit, 0), [rawMaterials]);
+  const rawMaterialValue = useMemo(() => (rawMaterials || []).reduce((s, m) => s + stockValue(m.stockQty, m.costPerUnit), 0), [rawMaterials]);
   // Cost basis (what the stock cost you), the same figure the dashboard "Inventory Value" card and
   // Reports → Inventory Valuation show. This used to multiply by selling price, so the Inventory page
   // showed the retail figure (e.g. ₹3,46,125) under the same label as the cost figure (₹1,82,138).
-  const finishedGoodsValue = useMemo(() => (products || []).reduce((s, p) => s + p.stockQty * p.costPrice, 0), [products]);
+  const finishedGoodsValue = useMemo(() => (products || []).reduce((s, p) => s + stockValue(p.stockQty, p.costPrice), 0), [products]);
 
   if (isLoading) {
     return (

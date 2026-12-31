@@ -8,7 +8,7 @@ import { useRawMaterials } from "@/hooks/use-raw-materials";
 import { useProducts } from "@/hooks/use-products";
 import { usePurchaseBills } from "@/hooks/use-purchase-bills";
 import { useWorkOrders } from "@/hooks/use-work-orders";
-import { isLowStock } from "@/lib/inventory";
+import { isLowStock, stockValue } from "@/lib/inventory";
 import { sumInvoicesNetBilled, sumInvoicesOutstanding } from "@/lib/balances";
 import { inr } from "@/lib/format";
 import { StatCard } from "@/components/ui/stat-card";
@@ -78,7 +78,7 @@ export function InventoryValueWidget() {
   const { data: rawMaterials, isLoading: l1 } = useRawMaterials();
   const { data: products, isLoading: l2 } = useProducts();
   if (l1 || l2) return <Skeleton className="h-24 w-full" />;
-  const value = (rawMaterials || []).reduce((s, m) => s + m.stockQty * m.costPerUnit, 0) + (products || []).reduce((s, p) => s + p.stockQty * p.costPrice, 0);
+  const value = (rawMaterials || []).reduce((s, m) => s + stockValue(m.stockQty, m.costPerUnit), 0) + (products || []).reduce((s, p) => s + stockValue(p.stockQty, p.costPrice), 0);
   return <StatCard label="Inventory Value" value={inr(value)} icon={Boxes} href="/reports/inventory" />;
 }
 

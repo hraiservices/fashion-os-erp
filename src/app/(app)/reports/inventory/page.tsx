@@ -5,7 +5,7 @@ import { Package, Boxes } from "lucide-react";
 import { ShoppingBagDuotoneIcon, WarningDuotoneIcon } from "@/components/icons/duotone-icons";
 import { useRawMaterials } from "@/hooks/use-raw-materials";
 import { useProducts } from "@/hooks/use-products";
-import { isLowStock } from "@/lib/inventory";
+import { isLowStock, stockValue } from "@/lib/inventory";
 import { inr } from "@/lib/format";
 import { ReportShell, ReportTable, ReportTotalsRow, Th, Td } from "@/components/reports/report-shell";
 import { ReportActionsMenu } from "@/components/reports/report-actions-menu";
@@ -24,7 +24,7 @@ const RAW_MATERIAL_SORT_COMPARATORS: Record<string, (a: RawMaterial, b: RawMater
   category: (a, b) => (a.category || "").localeCompare(b.category || ""),
   stock: (a, b) => a.stockQty - b.stockQty,
   cost: (a, b) => a.costPerUnit - b.costPerUnit,
-  value: (a, b) => a.stockQty * a.costPerUnit - b.stockQty * b.costPerUnit,
+  value: (a, b) => stockValue(a.stockQty, a.costPerUnit) - stockValue(b.stockQty, b.costPerUnit),
 };
 const RAW_MATERIAL_SORT_DESC_KEYS = new Set(["stock", "cost", "value"]);
 
@@ -33,9 +33,9 @@ const PRODUCT_SORT_COMPARATORS: Record<string, (a: Product, b: Product) => numbe
   sku: (a, b) => a.sku.localeCompare(b.sku),
   stock: (a, b) => a.stockQty - b.stockQty,
   costPrice: (a, b) => a.costPrice - b.costPrice,
-  costValue: (a, b) => a.stockQty * a.costPrice - b.stockQty * b.costPrice,
+  costValue: (a, b) => stockValue(a.stockQty, a.costPrice) - stockValue(b.stockQty, b.costPrice),
   sellingPrice: (a, b) => a.sellingPrice - b.sellingPrice,
-  retailValue: (a, b) => a.stockQty * a.sellingPrice - b.stockQty * b.sellingPrice,
+  retailValue: (a, b) => stockValue(a.stockQty, a.sellingPrice) - stockValue(b.stockQty, b.sellingPrice),
 };
 const PRODUCT_SORT_DESC_KEYS = new Set(["stock", "costPrice", "costValue", "sellingPrice", "retailValue"]);
 
@@ -92,13 +92,13 @@ export default function InventoryReportPage() {
     [allProducts, matchesStatus]
   );
 
-  const rawValue = useMemo(() => (rawMaterials || []).reduce((s, m) => s + m.stockQty * m.costPerUnit, 0), [rawMaterials]);
+  const rawValue = useMemo(() => (rawMaterials || []).reduce((s, m) => s + stockValue(m.stockQty, m.costPerUnit), 0), [rawMaterials]);
   // "Inventory Value" is cost-basis (what you paid) — the accounting-correct figure for a
   // balance sheet, insurance claim, or loan application. Retail value (what you'd get if you
   // sold every unit today) is a different, larger number, shown separately so the two aren't
   // conflated the way a single "value at selling price" figure previously did.
-  const finishedCostValue = useMemo(() => (products || []).reduce((s, p) => s + p.stockQty * p.costPrice, 0), [products]);
-  const finishedRetailValue = useMemo(() => (products || []).reduce((s, p) => s + p.stockQty * p.sellingPrice, 0), [products]);
+  const finishedCostValue = useMemo(() => (products || []).reduce((s, p) => s + stockValue(p.stockQty, p.costPrice), 0), [products]);
+  const finishedRetailValue = useMemo(() => (products || []).reduce((s, p) => s + stockValue(p.stockQty, p.sellingPrice), 0), [products]);
   const lowStockCount = useMemo(
     () => (rawMaterials || []).filter((m) => isLowStock(m.stockQty, m.lowStockAlert)).length + (products || []).filter((p) => isLowStock(p.stockQty, p.lowStockAlert)).length,
     [rawMaterials, products]
@@ -118,8 +118,8 @@ export default function InventoryReportPage() {
       actions={
         <ReportActionsMenu
           rows={[
-            ...sortedRawMaterials.map((m) => ({ Type: "Raw Material", Name: m.name, Category: m.category || "—", Stock: `${m.stockQty} ${m.unitName}`, "Cost/unit": m.costPerUnit, Value: m.stockQty * m.costPerUnit })),
-            ...sortedProducts.map((p) => ({ Type: "Product", Name: p.name, Category: p.sku, Stock: `${p.stockQty} pcs`, "Cost/unit": p.costPrice, Value: p.stockQty * p.costPrice })),
+            ...sortedRawMaterials.map((m) => ({ Type: "Raw Material", Name: m.name, Category: m.category || "—", Stock: `${m.stockQty} ${m.unitName}`, "Cost/unit": m.costPerUnit, Value: stockValue(m.stockQty, m.costPerUnit) })),
+            ...sortedProducts.map((p) => ({ Type: "Product", Name: p.name, Category: p.sku, Stock: `${p.stockQty} pcs`, "Cost/unit": p.costPrice, Value: stockValue(p.stockQty, p.costPrice) })),
           ]}
           filename="inventory-valuation"
           title="Inventory Valuation"
@@ -160,7 +160,7 @@ export default function InventoryReportPage() {
                 <MobileRecordHeader
                   boldTitle title={m.name}
                   subtitle={m.category || "—"}
-                  value={inr(m.stockQty * m.costPerUnit)}
+                  value={inr(stockValue(m.stockQty, m.costPerUnit))}
                   showChevron={false}
                 />
                 <MobileRecordRow
@@ -196,7 +196,7 @@ export default function InventoryReportPage() {
                     {m.stockQty} {m.unitName}
                   </Td>
                   <Td align="right">{inr(m.costPerUnit)}</Td>
-                  <Td align="right">{inr(m.stockQty * m.costPerUnit)}</Td>
+                  <Td align="right">{inr(stockValue(m.stockQty, m.costPerUnit))}</Td>
                 </tr>
               ))}
             </tbody>
@@ -222,7 +222,7 @@ export default function InventoryReportPage() {
                 <MobileRecordHeader
                   boldTitle title={p.name}
                   subtitle={p.sku}
-                  value={inr(p.stockQty * p.costPrice)}
+                  value={inr(stockValue(p.stockQty, p.costPrice))}
                   showChevron={false}
                 />
                 <MobileRecordRow
@@ -232,7 +232,7 @@ export default function InventoryReportPage() {
                 />
                 <MobileRecordRow label="Cost price" value={inr(p.costPrice)} />
                 <MobileRecordRow label="Selling price" value={inr(p.sellingPrice)} />
-                <MobileRecordRow label="Retail value" value={inr(p.stockQty * p.sellingPrice)} />
+                <MobileRecordRow label="Retail value" value={inr(stockValue(p.stockQty, p.sellingPrice))} />
               </MobileRecordCard>
             ))}
           </MobileRecordList>
@@ -264,9 +264,9 @@ export default function InventoryReportPage() {
                     {p.stockQty} pcs
                   </Td>
                   <Td align="right">{inr(p.costPrice)}</Td>
-                  <Td align="right">{inr(p.stockQty * p.costPrice)}</Td>
+                  <Td align="right">{inr(stockValue(p.stockQty, p.costPrice))}</Td>
                   <Td align="right">{inr(p.sellingPrice)}</Td>
-                  <Td align="right">{inr(p.stockQty * p.sellingPrice)}</Td>
+                  <Td align="right">{inr(stockValue(p.stockQty, p.sellingPrice))}</Td>
                 </tr>
               ))}
             </tbody>

@@ -23,7 +23,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useRecordPayment } from "@/hooks/use-order-mutations";
 import { useRecordSalesPayment } from "@/hooks/use-sales-mutations";
 import { useCustomerCredit, useIssueCustomerCredit, useRedeemCustomerCredit } from "@/hooks/use-customer-credit";
-import { isOrderOutstanding, sumOrdersOutstanding } from "@/lib/balances";
+import { isOrderOutstanding, sumOrdersOutstanding, sumInvoicesOutstanding } from "@/lib/balances";
 import { ORDER_PAYMENT_METHODS } from "@/lib/business-rules";
 import { istDateString } from "@/lib/ist-date";
 import { inr, fmtDate } from "@/lib/format";
@@ -114,7 +114,7 @@ export function RecordPaymentForm({ initialMobile }: { initialMobile?: string })
         mobile: c.mobile,
         name: c.name,
         orderDue: sumOrdersOutstanding(c.orders),
-        invoiceDue: (allInvoices || []).filter((i) => i.customerMobile === c.mobile).reduce((s, i) => s + i.balance, 0),
+        invoiceDue: sumInvoicesOutstanding((allInvoices || []).filter((i) => i.customerMobile === c.mobile)),
       }))
       .filter((c) => c.orderDue + c.invoiceDue > 0)
       .filter((c) => !q || c.name.toLowerCase().includes(q) || c.mobile.includes(q))

@@ -21,7 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useAppSetting } from "@/hooks/use-app-setting";
 import { useCurrentTailorRates } from "@/hooks/use-current-tailor-rates";
-import { useActiveTailors } from "@/hooks/use-employees";
+import { useActiveTailors, useEmployees } from "@/hooks/use-employees";
 import { useMeasureFields } from "@/hooks/use-measure-fields";
 import { useCustomerByMobile } from "@/hooks/use-customer";
 import { useLoyaltyConfig } from "@/hooks/use-loyalty-config";
@@ -293,6 +293,13 @@ function OrderFormFields({
   const createOrder = useCreateOrder();
   const updateOrder = useUpdateOrder();
   const isEdit = !!existingOrder;
+  // Sales person — who the sale is credited to in Targets, the scoreboard and incentives. `undefined` = the person
+  // never touched it: a new order then goes without the field and the server credits the lead's owner, else whoever
+  // is recording the order; an edit leaves the stored value alone. Only an explicit pick (or "Nobody") is sent.
+  const { data: allStaff } = useEmployees();
+  const [salesPick, setSalesPick] = useState<string | null | undefined>(undefined);
+  const salesPerson = salesPick !== undefined ? salesPick : existingOrder ? existingOrder.salesPersonId : leadId ? "auto" : user?.employeeId ?? null;
+  const salesStaff = (allStaff || []).filter((e) => (e.active && e.role.toLowerCase() !== "tailor") || e.id === salesPerson);
 
   const garmentTypes = Object.keys(rates);
   const defaultGarmentType = garmentTypes[0] || "";
@@ -766,6 +773,7 @@ function OrderFormFields({
           expenses: i === 0 ? values.expenses : undefined,
           groupId,
           leadId: leadId ?? null,
+          ...(salesPick !== undefined ? { salesPersonId: salesPick } : {}),
         });
         created.push(res.order);
       } catch (e) {
@@ -809,6 +817,7 @@ function OrderFormFields({
             // copy back would erase that payment — send what we saw so the server can
             // detect the conflict and reject instead.
             expectedAdvance: existingOrder.advance,
+            ...(salesPick !== undefined ? { salesPersonId: salesPick } : {}),
           },
           userEmail: user?.email,
         });
@@ -840,6 +849,7 @@ function OrderFormFields({
           paymentMethod: values.advance > 0 ? paymentMethod : undefined,
           couponCode: couponCode.trim() || undefined,
           leadId: leadId ?? null,
+          ...(salesPick !== undefined ? { salesPersonId: salesPick } : {}),
         });
         hapticSuccess();
         toast.success(res.ptDiscount > 0 ? `Order ${res.order.id} created · ${inr(res.ptDiscount)} points discount applied` : `Order ${res.order.id} created`);
@@ -1092,6 +1102,27 @@ function OrderFormFields({
                 >
                   + Set exact order/delivery time
                 </button>
+              )}
+              {salesStaff.length > 0 && (
+                <FieldGroup label="Sales person" hint="Who gets the credit for this sale in targets and incentives" className="sm:col-span-2">
+                  <Select
+                    value={salesPerson ?? "none"}
+                    onValueChange={(v) => v && setSalesPick(v === "auto" ? undefined : v === "none" ? null : v)}
+                  >
+                    <SelectTrigger className="h-10 w-full">
+                      <SelectValue>{(v: string) => (v === "none" ? "Nobody" : v === "auto" ? "Lead's owner" : salesStaff.find((e) => e.id === v)?.name || "Choose")}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {leadId && !isEdit && <SelectItem value="auto">Lead&apos;s owner</SelectItem>}
+                      <SelectItem value="none">Nobody</SelectItem>
+                      {salesStaff.map((e) => (
+                        <SelectItem key={e.id} value={e.id}>
+                          {e.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FieldGroup>
               )}
               <FieldGroup label="Tailor" className="sm:col-span-2">
                 {tailors.length > 0 ? (

@@ -16,6 +16,7 @@ import { DEFAULT_DOCUMENT_NUMBERING, formatDocNumber, periodKeyFor, type Documen
 import { getProfiles, upsertProfile, toJson } from "@/lib/measurement-profiles";
 import { migrateOrderImages } from "@/lib/supabase/media-storage";
 import { canActOnLead } from "@/lib/targets-server";
+import { defaultSalesPerson } from "@/lib/sales-person";
 
 const garmentSchema = z.object({
   type: z.string().min(1),
@@ -80,6 +81,9 @@ const bodySchema = z.object({
   groupId: z.string().optional(),
   /** Targets module: the lead this order was created from — credits the sale to the lead's owner. */
   leadId: z.string().uuid().nullish(),
+  /** Who made the sale (an employee id; null = nobody on purpose). Left out, it defaults to the lead's owner, else the person
+   *  recording the order — see src/lib/sales-person.ts. Needs add_order_sales_person.sql. */
+  salesPersonId: z.string().uuid().nullable().optional(),
   /** Which of the customer's saved measurement profiles (if any) `measurements` above was
    *  loaded from — see src/lib/measurement-profiles.ts. Both absent for a customer with no
    *  profiles, or when staff didn't pick one. */
@@ -288,16 +292,30 @@ export async function POST(request: Request) {
   // when the lead really exists, and lead_id is only written when there is one, so shops that
   // haven't switched the module on (or run its migration) are completely unaffected.
   let leadId: string | null = null;
+  let leadOwnerId: string | null = null;
   if (fd.leadId) {
     // The lead must be one this user is allowed to work on in Targets — otherwise anyone who can add an order could
     // win somebody else's lead (and credit the sale to its owner) just by sending its id.
     const { data: leadRow } = await db.from("leads").select("id, assigned_employee_id, created_by").eq("id", fd.leadId).maybeSingle();
     leadId = leadRow && canActOnLead(user, leadRow) ? leadRow.id : null;
+    leadOwnerId = leadId ? leadRow?.assigned_employee_id ?? null : null;
   }
 
-  const { data: insertedRow, error: insertError } = await db
-    .from("orders")
-    .insert({
+  // Who the sale is credited to. Only an active employee can be named; a default that points at a
+  // deactivated one is dropped rather than failing the order.
+  let salesPersonId = defaultSalesPerson({ sent: fd.salesPersonId, leadOwnerId, userEmployeeId: user.employeeId });
+  if (salesPersonId) {
+    const { data: emp } = await db.from("employees").select("id, active").eq("id", salesPersonId).maybeSingle();
+    if (!emp?.active) {
+      if (fd.salesPersonId) {
+        await releaseReservations(db);
+        return NextResponse.json({ error: "The chosen sales person isn't an active staff member" }, { status: 400 });
+      }
+      salesPersonId = null;
+    }
+  }
+
+  const orderRow: Database["public"]["Tables"]["orders"]["Insert"] = {
       ...(leadId ? { lead_id: leadId } : {}),
       id,
       name: fd.name,
@@ -327,9 +345,18 @@ export async function POST(request: Request) {
       group_id: fd.groupId || null,
       measurement_profile_id: fd.measurementProfileId || null,
       measurement_profile_name: fd.measurementProfileName || null,
-    })
+  };
+  // Written only when there is someone to credit, like lead_id above, so a shop that hasn't run
+  // add_order_sales_person.sql yet can still take orders: if the column turns out not to exist,
+  // the order is saved again without it rather than refused.
+  let { data: insertedRow, error: insertError } = await db
+    .from("orders")
+    .insert({ ...orderRow, ...(salesPersonId ? { sales_person_id: salesPersonId } : {}) })
     .select("*")
     .single();
+  if (insertError && salesPersonId && /sales_person_id/.test(insertError.message)) {
+    ({ data: insertedRow, error: insertError } = await db.from("orders").insert(orderRow).select("*").single());
+  }
   if (insertError || !insertedRow) {
     await releaseReservations(db);
     return NextResponse.json({ error: insertError?.message || "Insert failed" }, { status: 500 });

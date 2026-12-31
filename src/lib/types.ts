@@ -166,8 +166,11 @@ export interface Order {
    *  normal way. Purely a grouping label for staff to see related orders together; it carries
    *  no other meaning (no shared money, no shared stage). */
   groupId: string | null;
-  /** The lead this order came from (Targets module) — how a per-person target credits a stitching order. */
+  /** The lead this order came from (Targets module). */
   leadId: string | null;
+  /** Who made the sale — what a per-person Targets goal, the scoreboard and incentives credit this
+   *  order to (needs add_order_sales_person.sql; null until set). Same idea as an invoice's. */
+  salesPersonId: string | null;
   /** Which of the customer's saved measurement profiles (if any) this order's measurements were
    *  taken from — a snapshot label, not a live foreign key, so it stays meaningful even if the
    *  profile is later renamed or archived. Null for orders that didn't reference a named profile. */
@@ -184,8 +187,8 @@ export type OrderType = "new" | "alteration";
  *  excludes them on purpose (inline base64, see ORDER_LIST_COLUMNS) and mapOrderRow defaults
  *  them to []. Every other column is required, so omitting one is a compile error rather than
  *  a silent null. */
-type OrderRowForMapping = Omit<OrderRow, "images" | "audios" | "videos" | "lead_id"> &
-  Partial<Pick<OrderRow, "images" | "audios" | "videos" | "lead_id">>;
+type OrderRowForMapping = Omit<OrderRow, "images" | "audios" | "videos" | "lead_id" | "sales_person_id"> &
+  Partial<Pick<OrderRow, "images" | "audios" | "videos" | "lead_id" | "sales_person_id">>;
 
 /** mapRow(), Stitching_Manager_Pro_v16.html ~line 2265. Balance is always derived. */
 export function mapOrderRow(r: OrderRowForMapping): Order {
@@ -238,6 +241,7 @@ export function mapOrderRow(r: OrderRowForMapping): Order {
     createdAt: r.created_at || "",
     groupId: r.group_id ?? null,
     leadId: r.lead_id ?? null,
+    salesPersonId: r.sales_person_id ?? null,
     measurementProfileId: r.measurement_profile_id ?? null,
     measurementProfileName: r.measurement_profile_name ?? null,
     materials: parseMaterials(r.materials),
@@ -295,7 +299,7 @@ type OrderRowForLightMapping = Pick<
   | "measurement_profile_id"
   | "measurement_profile_name"
 > &
-  Partial<Pick<OrderRow, "lead_id">>;
+  Partial<Pick<OrderRow, "lead_id" | "sales_person_id">>;
 
 export function mapOrderRowLight(r: OrderRowForLightMapping): OrderLight {
   const total = r.total || 0;
@@ -334,6 +338,7 @@ export function mapOrderRowLight(r: OrderRowForLightMapping): OrderLight {
     createdAt: r.created_at || "",
     groupId: r.group_id ?? null,
     leadId: r.lead_id ?? null,
+    salesPersonId: r.sales_person_id ?? null,
     measurementProfileId: r.measurement_profile_id ?? null,
     measurementProfileName: r.measurement_profile_name ?? null,
   };
